@@ -78,12 +78,15 @@ $jsonLdBlocks = $jsonLdBlocks ?? [];
             <a class="nav-link <?= $activeNav === 'contact' ? 'active' : '' ?>" href="<?= url('/contact') ?>"><?= bi_icon('map-pin', 'me-1') ?>Kontak</a>
           </li>
         </ul>
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
           <?php if ($currentUser): ?>
             <?php $dashUrl = $currentUser['role'] === 'admin' ? url('/admin') : url('/customer'); ?>
-            <a href="<?= $dashUrl ?>" class="btn btn-mr-navy btn-sm">
-              <?= bi_icon('user', 'me-1') ?>Dashboard (<?= e($currentUser['full_name']) ?>)
+            <a href="<?= $dashUrl ?>" class="btn btn-mr-outline btn-sm">
+              <?= bi_icon('user', 'me-1') ?><?= e($currentUser['full_name']) ?>
             </a>
+            <?php if ($currentUser['role'] === 'customer'): ?>
+              <a href="<?= url('/customer/search') ?>" class="btn btn-mr-gold btn-sm">Reservasi</a>
+            <?php endif; ?>
             <form method="post" action="<?= url('/logout') ?>" class="d-inline">
               <?= csrf_field() ?>
               <button type="submit" class="btn btn-mr-outline btn-sm btn-icon" title="Keluar" aria-label="Keluar dari akun">
@@ -92,7 +95,7 @@ $jsonLdBlocks = $jsonLdBlocks ?? [];
             </form>
           <?php else: ?>
             <a href="<?= url('/login') ?>" class="btn btn-mr-outline btn-sm">Masuk</a>
-            <a href="<?= url('/register') ?>" class="btn btn-mr-gold btn-sm">Daftar</a>
+            <a href="<?= url('/rooms') ?>" class="btn btn-mr-gold btn-sm">Reservasi</a>
           <?php endif; ?>
         </div>
       </div>
@@ -156,6 +159,19 @@ $jsonLdBlocks = $jsonLdBlocks ?? [];
       </div>
     </div>
   </footer>
+
+  <!-- Editorial Photo Gallery Lightbox Modal -->
+  <div class="modal fade" id="mrLightboxModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content bg-dark border-0 overflow-hidden">
+        <div class="position-relative">
+          <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3 z-3" data-bs-dismiss="modal" aria-label="Tutup pratinjau foto"></button>
+          <img id="mrLightboxImg" src="" alt="" class="w-100" style="max-height: 78vh; object-fit: contain; background: #191816;">
+        </div>
+        <div class="px-4 py-3 text-white-50 small" id="mrLightboxCaption"></div>
+      </div>
+    </div>
+  </div>
 
   <script src="<?= asset_url('vendor/bootstrap/js/bootstrap.bundle.min.js') ?>"></script>
   <script src="<?= asset_url('js/app.js') ?>"></script>

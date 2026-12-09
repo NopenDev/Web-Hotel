@@ -40,7 +40,9 @@ $today = date('Y-m-d');
     <?php foreach ($roomTypes as $rt): ?>
       <div class="col-md-6 col-xl-4">
         <div class="mr-card mr-card-hover h-100 d-flex flex-column">
-          <img src="<?= room_image_url($rt['primary_image'] ?? null) ?>" alt="<?= e($rt['name']) ?>" class="mr-room-thumb">
+          <div class="mr-room-thumb-wrap">
+            <img src="<?= room_image_url($rt['primary_image'] ?? null) ?>" alt="<?= e($rt['name']) ?>" class="mr-room-thumb" loading="lazy" decoding="async" width="640" height="400">
+          </div>
           <div class="p-4 d-flex flex-column flex-grow-1">
             <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
               <h3 class="h5 mb-0"><?= e($rt['name']) ?></h3>

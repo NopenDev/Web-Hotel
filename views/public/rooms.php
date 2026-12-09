@@ -1,11 +1,13 @@
 <?php
 $today = date('Y-m-d');
+$defaultCi = $filters['check_in'] ?: $today;
+$defaultCo = $filters['check_out'] ?: date('Y-m-d', strtotime('+1 day'));
 ?>
-<div class="container py-4">
+<div class="container py-5">
   <div class="mb-4">
-    <div class="text-uppercase small fw-bold" style="color: var(--mr-gold-600); letter-spacing: .1em;">Katalog Akomodasi</div>
-    <h1 class="h2 mb-1">Pilihan Tipe Kamar</h1>
-    <p class="text-muted mb-0">Filter berdasarkan tanggal menginap, kapasitas tamu, atau batas harga per malam.</p>
+    <div class="mr-eyebrow mb-1">Katalog Akomodasi</div>
+    <h1 class="display-6 mb-2">Pilihan Tipe Kamar</h1>
+    <p class="text-muted mb-0">Bandingkan tipe kamar, kapasitas tamu, fasilitas utama, dan tarif per malam sebelum memesan.</p>
   </div>
 
   <!-- Filter Bar -->
@@ -50,7 +52,7 @@ $today = date('Y-m-d');
   <?php elseif (empty($roomTypes)): ?>
     <div class="mr-empty">
       <div class="mr-empty-icon"><?= bi_icon('search') ?></div>
-      <h5 class="mb-1">Tidak Ada Tipe Kamar yang Sesuai</h5>
+      <h2 class="h5 mb-1">Tidak Ada Tipe Kamar yang Sesuai</h2>
       <p class="text-muted small mb-3">Coba ubah rentang tanggal, kurangi jumlah tamu, atau perluas batas harga pencarian Anda.</p>
       <a href="<?= url('/rooms') ?>" class="btn btn-mr-outline btn-sm">Tampilkan Semua Kamar</a>
     </div>
@@ -64,6 +66,12 @@ $today = date('Y-m-d');
             'guests'    => $filters['guests'],
         ]));
         $detailUrl = url('/rooms/' . urlencode($rt['slug'])) . ($queryStr ? '?' . $queryStr : '');
+        $bookUrl = url('/customer/book?' . http_build_query([
+            'room_type_id' => (int)$rt['id'],
+            'check_in'     => $defaultCi,
+            'check_out'    => $defaultCo,
+            'guests'       => max(1, min((int)$rt['max_guests'], (int)$filters['guests'])),
+        ]));
         ?>
         <div class="col-md-6 col-lg-4">
           <article class="mr-card mr-card-hover h-100 d-flex flex-column">
@@ -80,20 +88,27 @@ $today = date('Y-m-d');
                 <?php endif; ?>
               </div>
               <div class="small text-muted mb-2"><?= bi_icon('users', 'me-1') ?>Kapasitas maks. <?= (int)$rt['max_guests'] ?> tamu</div>
-              <p class="small text-muted flex-grow-1"><?= e(mb_strimwidth((string)($rt['description'] ?? ''), 0, 120, '...')) ?></p>
+              <p class="small text-muted flex-grow-1"><?= e(mb_strimwidth((string)($rt['description'] ?? ''), 0, 125, '...')) ?></p>
               <?php if (!empty($rt['amenities'])): ?>
                 <div class="d-flex flex-wrap gap-1 mb-3">
                   <?php foreach (array_slice($rt['amenities'], 0, 4) as $am): ?>
-                    <span class="badge bg-light text-dark border fw-normal small"><?= e($am['name']) ?></span>
+                    <span class="badge fw-normal small" style="background: var(--mr-ivory-100); color: var(--mr-slate-900);"><?= e($am['name']) ?></span>
                   <?php endforeach; ?>
                 </div>
               <?php endif; ?>
-              <div class="d-flex justify-content-between align-items-center pt-3 border-top">
-                <div>
-                  <div class="fw-bold" style="color: var(--mr-navy-900);"><?= format_rupiah($rt['base_price']) ?></div>
-                  <div class="small text-muted">per malam</div>
+              <div class="pt-3 border-top">
+                <div class="d-flex justify-content-between align-items-baseline mb-3">
+                  <span class="small text-muted">Tarif per malam</span>
+                  <span class="fw-bold fs-5" style="color: var(--mr-navy-900);"><?= format_rupiah($rt['base_price']) ?></span>
                 </div>
-                <a href="<?= $detailUrl ?>" class="btn btn-mr-navy btn-sm">Lihat Detail</a>
+                <div class="d-flex gap-2">
+                  <a href="<?= $detailUrl ?>" class="btn btn-mr-outline btn-sm flex-grow-1">Lihat Detail</a>
+                  <?php if ($rt['available_units'] > 0): ?>
+                    <a href="<?= $bookUrl ?>" class="btn btn-mr-gold btn-sm flex-grow-1">Reservasi</a>
+                  <?php else: ?>
+                    <button type="button" class="btn btn-secondary btn-sm flex-grow-1" disabled>Penuh</button>
+                  <?php endif; ?>
+                </div>
               </div>
             </div>
           </article>

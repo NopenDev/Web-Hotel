@@ -17,8 +17,14 @@ WHERE id = 1;
 
 INSERT IGNORE INTO room_images (room_type_id, image_path, alt_text, sort_order, is_primary) VALUES
 (1, 'assets/img/uploads/room_deluxe_primary.jpg', 'Interior Deluxe Room MozaRela bergaya warm minimalist dengan tempat tidur king dan pencahayaan hangat', 0, 1),
+(1, 'assets/img/uploads/room_detail_bed.jpg', 'Detail tempat tidur linen katun dan lampu nakas hangat', 1, 0),
+(1, 'assets/img/uploads/room_detail_bath.jpg', 'Kamar mandi modern dengan meja batu alam dan perlengkapan mandi', 2, 0),
 (2, 'assets/img/uploads/room_executive_primary.jpg', 'Interior Executive Room MozaRela dengan meja kerja kayu, jendela lebar, dan aksen navy elegan', 0, 1),
-(3, 'assets/img/uploads/room_family_suite_primary.jpg', 'Interior Family Suite MozaRela dengan ruang santai luas, sofa linen hangat, dan area tidur tenang', 0, 1);
+(2, 'assets/img/uploads/room_detail_bed.jpg', 'Sudut istirahat Executive Room dengan pencahayaan pagi lembut', 1, 0),
+(2, 'assets/img/uploads/room_detail_bath.jpg', 'Kamar mandi luas Executive Room dengan bathtub dan cermin backlit', 2, 0),
+(3, 'assets/img/uploads/room_family_suite_primary.jpg', 'Interior Family Suite MozaRela dengan ruang santai luas, sofa linen hangat, dan area tidur tenang', 0, 1),
+(3, 'assets/img/uploads/room_detail_bed.jpg', 'Detail linen premium Family Suite', 1, 0),
+(3, 'assets/img/uploads/room_detail_bath.jpg', 'Kamar mandi keluarga dengan soaking tub dan handuk katun lembut', 2, 0);
 
 INSERT INTO hotel_facilities (id, name, description, icon_key, image_path, display_order, status) VALUES
 (1, 'Area Bersantai & Lounge', 'Ruang santai bernuansa hangat dengan sofa linen nyaman dan sudut baca untuk menikmati kopi atau teh.', 'coffee', 'assets/img/uploads/fac_lounge.jpg', 3, 'active'),

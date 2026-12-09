@@ -1,23 +1,31 @@
+/* MozaRela — Modern Boutique Hotel (Earthy Palette) Design Tokens */
 :root {
-  --mr-navy-900: #172B45;
-  --mr-navy-700: #29435F;
-  --mr-ivory-50: #FBF9F5;
-  --mr-ivory-100: #F4EFE6;
-  --mr-sand-200: #E6DCCB;
-  --mr-gold-500: #C59A52;
-  --mr-gold-600: #A97B35;
-  --mr-slate-600: #637083;
-  --mr-slate-900: #202A36;
+  /* Core Earthy Palette */
+  --mr-ivory-50: #FAF7F2;      /* Warm Ivory — main background */
+  --mr-ivory-100: #F1EAE0;     /* Sand Beige — secondary surface & panels */
+  --mr-sand-200: #DFD4C3;      /* Soft Sand — borders & dividers */
+  --mr-gold-500: #7C583B;      /* Earth Brown — primary CTA & warm accent */
+  --mr-gold-600: #63442C;      /* Deep Earth Brown — hover state */
+  --mr-navy-900: #2F3E34;      /* Deep Olive — sidebar, headings, dark sections */
+  --mr-navy-700: #435749;      /* Muted Olive — secondary dark hover */
+  --mr-slate-900: #23211E;     /* Charcoal — primary body text */
+  --mr-slate-600: #6B655D;     /* Warm Slate — secondary & caption text */
   --mr-white: #FFFFFF;
-  --mr-success: #237A57;
-  --mr-warning: #A96C19;
-  --mr-danger: #B54747;
-  --mr-info: #386A91;
+
+  /* Semantic Status Colors (Harmonized Earthy) */
+  --mr-success: #2E6B4E;
+  --mr-warning: #9F6722;
+  --mr-danger: #A63D3D;
+  --mr-info: #3E6373;
+
+  /* Radii & Shadows */
   --mr-radius-sm: 8px;
   --mr-radius-md: 14px;
-  --mr-radius-lg: 22px;
-  --mr-shadow-card: 0 10px 28px rgba(23,43,69,.07);
-  --mr-shadow-float: 0 18px 46px rgba(23,43,69,.14);
+  --mr-radius-lg: 20px;
+  --mr-shadow-card: 0 8px 24px rgba(35, 33, 30, 0.055);
+  --mr-shadow-float: 0 18px 44px rgba(35, 33, 30, 0.11);
+
+  /* Spacing & Typography */
   --mr-space-1: 4px;
   --mr-space-2: 8px;
   --mr-space-3: 12px;
@@ -26,8 +34,8 @@
   --mr-space-6: 24px;
   --mr-space-8: 32px;
   --mr-space-10: 40px;
-  --mr-font-ui: Inter, 'Segoe UI', Arial, sans-serif;
+  --mr-font-ui: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
   --mr-font-display: Georgia, 'Times New Roman', serif;
   --mr-content-max: 1240px;
-  --mr-transition: 180ms ease;
+  --mr-transition: 200ms ease;
 }

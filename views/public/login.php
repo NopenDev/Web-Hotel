@@ -7,10 +7,10 @@ $errorField = $errorField ?? '';
       <div class="mr-card overflow-hidden">
         <div class="row g-0">
           <div class="col-md-5 d-none d-md-block position-relative" style="background: var(--mr-navy-900); min-height: 460px;">
-            <img src="<?= hero_image_url() ?>" alt="Suasana <?= e($settings['hotel_name']) ?>" class="w-100 h-100" style="object-fit: cover; opacity: 0.55;">
-            <div class="position-absolute inset-0 top-0 start-0 w-100 h-100 p-4 d-flex flex-column justify-content-between text-white" style="background: linear-gradient(180deg, rgba(23,43,69,0.25) 0%, rgba(23,43,69,0.88) 100%);">
+            <img src="<?= hero_image_url() ?>" alt="Suasana <?= e($settings['hotel_name']) ?>" class="w-100 h-100" style="object-fit: cover; opacity: 0.58;">
+            <div class="position-absolute top-0 start-0 w-100 h-100 p-4 d-flex flex-column justify-content-between text-white" style="background: linear-gradient(180deg, rgba(47,62,52,0.28) 0%, rgba(35,33,30,0.88) 100%);">
               <div>
-                <span class="badge rounded-pill px-3 py-2" style="background: rgba(197,154,82,0.22); color: #F5DEB3; font-weight: 600;">
+                <span class="badge rounded-pill px-3 py-2" style="background: rgba(124,88,59,0.42); color: #FAF7F2; font-weight: 600;">
                   <?= e($settings['hotel_name']) ?>
                 </span>
               </div>

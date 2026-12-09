@@ -196,6 +196,25 @@ $renderSidebarNav = function () use ($navLinks, $activeNav, $settings) {
     </div>
   </div>
 
+  <!-- Global Confirmation Modal for Destructive Actions -->
+  <div class="modal fade" id="mrConfirmModal" tabindex="-1" aria-labelledby="mrConfirmModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header border-bottom">
+          <h2 class="modal-title h6 fw-bold mb-0" id="mrConfirmModalLabel">Konfirmasi Tindakan</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body small text-muted" id="mrConfirmModalBody">
+          Apakah Anda yakin ingin melanjutkan tindakan ini?
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-mr-outline btn-sm" data-bs-dismiss="modal">Batal</button>
+          <button type="button" class="btn btn-danger btn-sm" id="mrConfirmModalOk">Ya, Lanjutkan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="<?= asset_url('vendor/bootstrap/js/bootstrap.bundle.min.js') ?>"></script>
   <script src="<?= asset_url('js/app.js') ?>"></script>
 </body>

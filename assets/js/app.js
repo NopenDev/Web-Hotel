@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  // Sync check-out minimum date to be at least +1 day after check-in
+  // 1. Sync check-out minimum date to be at least +1 day after check-in
   document.querySelectorAll('[data-date-range]').forEach(function (form) {
     var ci = form.querySelector('input[name="check_in"]');
     var co = form.querySelector('input[name="check_out"]');
@@ -24,7 +24,7 @@
     syncDates();
   });
 
-  // Live price preview (UX only; server always recomputes)
+  // 2. Live price preview (UX only; server always recomputes)
   function updatePricePreview(form) {
     var priceEl = form.querySelector('[data-price-per-night]');
     var previewEl = form.querySelector('[data-price-preview]');
@@ -45,7 +45,7 @@
     }
   }
 
-  // Loading feedback on submit buttons to prevent double clicks
+  // 3. Loading feedback on submit buttons to prevent double clicks
   document.querySelectorAll('form[data-loading-submit]').forEach(function (form) {
     form.addEventListener('submit', function () {
       var btn = form.querySelector('button[type="submit"]');
@@ -57,17 +57,41 @@
     });
   });
 
-  // Destructive confirmation dialog via data-confirm
+  // 4. Styled Bootstrap 5 Confirmation Modal for destructive forms (fallback to window.confirm)
+  var confirmModalEl = document.getElementById('mrConfirmModal');
+  var pendingForm = null;
+  var confirmModal = (confirmModalEl && window.bootstrap) ? new window.bootstrap.Modal(confirmModalEl) : null;
+  var confirmMsgEl = document.getElementById('mrConfirmModalBody');
+  var confirmOkBtn = document.getElementById('mrConfirmModalOk');
+
+  if (confirmOkBtn && confirmModal) {
+    confirmOkBtn.addEventListener('click', function () {
+      if (pendingForm) {
+        var f = pendingForm;
+        pendingForm = null;
+        f.setAttribute('data-confirmed', '1');
+        confirmModal.hide();
+        f.submit();
+      }
+    });
+  }
+
   document.querySelectorAll('form[data-confirm]').forEach(function (form) {
     form.addEventListener('submit', function (e) {
+      if (form.getAttribute('data-confirmed') === '1') return;
       var msg = form.getAttribute('data-confirm') || 'Apakah Anda yakin ingin melanjutkan tindakan ini?';
-      if (!window.confirm(msg)) {
+      if (confirmModal && confirmMsgEl) {
+        e.preventDefault();
+        pendingForm = form;
+        confirmMsgEl.textContent = msg;
+        confirmModal.show();
+      } else if (!window.confirm(msg)) {
         e.preventDefault();
       }
     });
   });
 
-  // Password visibility toggle (eye icon)
+  // 5. Password visibility toggle (eye icon)
   document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var targetId = btn.getAttribute('data-toggle-password');
@@ -83,4 +107,40 @@
       }
     });
   });
+
+  // 6. Room Detail interactive thumbnail switcher
+  var mainPhoto = document.getElementById('roomMainPhoto');
+  if (mainPhoto) {
+    document.querySelectorAll('[data-gallery-thumb]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var src = btn.getAttribute('data-gallery-thumb');
+        var alt = btn.getAttribute('data-gallery-alt') || mainPhoto.alt;
+        if (src) {
+          mainPhoto.src = src;
+          mainPhoto.alt = alt;
+          document.querySelectorAll('[data-gallery-thumb]').forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+        }
+      });
+    });
+  }
+
+  // 7. Editorial Photo Gallery Lightbox Modal
+  var lightboxEl = document.getElementById('mrLightboxModal');
+  var lightboxImg = document.getElementById('mrLightboxImg');
+  var lightboxCaption = document.getElementById('mrLightboxCaption');
+  var lightboxModal = (lightboxEl && window.bootstrap) ? new window.bootstrap.Modal(lightboxEl) : null;
+
+  if (lightboxModal && lightboxImg) {
+    document.querySelectorAll('[data-lightbox-src]').forEach(function (trigger) {
+      trigger.addEventListener('click', function () {
+        lightboxImg.src = trigger.getAttribute('data-lightbox-src') || '';
+        lightboxImg.alt = trigger.getAttribute('data-lightbox-caption') || 'Foto MozaRela Hotel';
+        if (lightboxCaption) {
+          lightboxCaption.textContent = trigger.getAttribute('data-lightbox-caption') || '';
+        }
+        lightboxModal.show();
+      });
+    });
+  }
 })();
