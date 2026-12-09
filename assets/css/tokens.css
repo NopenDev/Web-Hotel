@@ -34,8 +34,8 @@
   --mr-space-6: 24px;
   --mr-space-8: 32px;
   --mr-space-10: 40px;
-  --mr-font-ui: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
-  --mr-font-display: Georgia, 'Times New Roman', serif;
+  --mr-font-ui: 'DM Sans', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+  --mr-font-display: 'Lora', Georgia, 'Times New Roman', serif;
   --mr-content-max: 1240px;
   --mr-transition: 200ms ease;
 }

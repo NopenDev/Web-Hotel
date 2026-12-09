@@ -52,6 +52,7 @@ $jsonLdBlocks = $jsonLdBlocks ?? [];
   <?php endforeach; ?>
 </head>
 <body>
+  <a href="#main-content" class="skip-link">Langsung ke konten utama</a>
   <nav class="navbar navbar-expand-lg mr-navbar sticky-top no-print" aria-label="Navigasi Utama">
     <div class="container">
       <a class="navbar-brand d-flex align-items-center gap-2" href="<?= url('/') ?>">
@@ -102,7 +103,7 @@ $jsonLdBlocks = $jsonLdBlocks ?? [];
     </div>
   </nav>
 
-  <main>
+  <main id="main-content" tabindex="-1">
     <?php if (empty($hideContainerFlash)): ?>
       <div class="container pt-3">
         <?php require dirname(__DIR__) . '/partials/flash.php'; ?>

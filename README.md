@@ -1,75 +1,88 @@
-# MozaRela — Sistem Informasi Pemesanan Hotel
+# MozaRela — Sistem Informasi Pemesanan Hotel Berbasis Web
 
 **Judul Proyek UAS:** Rancang Bangun Sistem Informasi Pemesanan Hotel MozaRela Berbasis Web Menggunakan PHP dan MySQL.
 
-Aplikasi web pemesanan dan manajemen hotel properti tunggal (*single property*) menggunakan **HTML5, CSS3, JavaScript, PHP 8 Native (PDO), MySQL/MariaDB InnoDB, dan Bootstrap 5** (dengan aset Bootstrap & Bootstrap Icons lokal agar dapat berjalan tanpa ketergantungan internet).
+Aplikasi web pemesanan dan manajemen hotel properti tunggal (*single property*) dengan desain **Modern Boutique Hotel (Earthy Palette)** menggunakan **HTML5, CSS3, JavaScript, PHP 8 Native (PDO), MariaDB/MySQL (InnoDB), dan Bootstrap 5.3.3 + Bootstrap Icons lokal** (dapat berjalan sepenuhnya offline di XAMPP).
 
 ---
 
-## 1. Instalasi XAMPP
+## 1. Persyaratan Software
+- **OS:** Windows / macOS / Linux
+- **Web Server & PHP:** XAMPP dengan Apache (`mod_rewrite` aktif) dan PHP 8.x (diuji pada PHP 8.5.12)
+- **Database:** MySQL 8.x atau MariaDB 10.x dengan engine **InnoDB** (diuji pada MariaDB 10.11.16)
+- **Editor:** Visual Studio Code
+- **Browser:** Google Chrome / Microsoft Edge / Firefox modern
 
-1. Unduh dan pasang **XAMPP** (PHP 8.x dan MySQL/MariaDB).
-2. Letakkan folder proyek `mozarela` di dalam direktori `htdocs` XAMPP, misalnya:
-   ```
-   d:\aplikasi\xampp\htdocs\mozarela
-   ```
-3. Buka **XAMPP Control Panel**, lalu jalankan layanan **Apache** dan **MySQL**.
-4. Pastikan modul `mod_rewrite` Apache aktif (aktif secara default pada XAMPP).
+## 2. Instalasi XAMPP
+1. Unduh dan pasang XAMPP dari situs resmi Apache Friends.
+2. Buka **XAMPP Control Panel** untuk memastikan Apache dan MySQL terpasang dengan benar.
 
-## 2. Import Database SQL (`db_mozarela`)
+## 3. Penempatan Folder dalam `htdocs`
+Ekstrak atau salin folder proyek `mozarela` ke dalam direktori `htdocs` XAMPP:
+```
+d:\aplikasi\xampp\htdocs\mozarela\
+```
 
-Anda dapat mengimpor skema database melalui **phpMyAdmin** atau **CLI MySQL**:
+## 4. Menyalakan Apache dan MySQL/MariaDB
+Buka **XAMPP Control Panel**, lalu klik **Start** pada layanan **Apache** dan **MySQL**.
 
-- **Melalui phpMyAdmin:**
-  1. Buka `http://localhost/phpmyadmin/`.
-  2. Klik tab **Import**, pilih file `database/schema.sql`, lalu klik **Go**.
-- **Melalui Terminal/PowerShell:**
+## 5. Import Database `database/schema.sql`
+- **Via phpMyAdmin:** Buka `http://localhost/phpmyadmin/`, klik tab **Import**, pilih `database/schema.sql`, lalu klik **Go**.
+- **Via CLI (PowerShell):**
   ```powershell
   cmd /c "d:\aplikasi\xampp\mysql\bin\mysql.exe -u root < d:\aplikasi\xampp\htdocs\mozarela\database\schema.sql"
   ```
+- *(Opsional — untuk langsung mengisi contoh foto kamar, 6 fasilitas bergambar, dan identitas contoh hotel):*
+  ```powershell
+  cmd /c "d:\aplikasi\xampp\mysql\bin\mysql.exe -u root < d:\aplikasi\xampp\htdocs\mozarela\database\seed_media.sql"
+  ```
 
-Skema ini akan otomatis membuat database `db_mozarela` beserta 10 tabel InnoDB (`users`, `room_types`, `rooms`, `room_images`, `amenities`, `room_type_amenities`, `hotel_facilities`, `reservations`, `payments`, `hotel_settings`) dan data awal (*seed*) tipe kamar, unit kamar, amenities, fasilitas hotel, serta pengaturan default.
+## 6. Menyalin `config/database.example.php`
+Salin `config/database.example.php` menjadi `config/database.php`:
+```powershell
+Copy-Item config\database.example.php config\database.php
+```
 
-## 3. Konfigurasi Database
+## 7. Mengatur Kredensial Lokal
+Buka `config/database.php` dan sesuaikan `host`, `port`, `dbname` (`db_mozarela`), `username` (`root`), serta `password` sesuai konfigurasi XAMPP Anda. File `config/database.php` diabaikan oleh `.gitignore` agar kredensial lokal tidak ikut dibagikan.
 
-1. Salin `config/database.example.php` menjadi `config/database.php`.
-2. Sesuaikan kredensial MySQL lokal Anda (default XAMPP: `username = 'root'`, `password = ''`).
-3. File `config/database.php` tercatat di `.gitignore` agar kredensial lokal tidak ikut dibagikan ke repositori.
-
-## 4. Membuat Akun Administrator (Seed Admin CLI)
-
-Demi keamanan, password administrator **tidak** ditanam secara permanen di kode sumber. Buat akun admin melalui CLI:
-
+## 8. Membuat Akun Admin Melalui CLI
+Demi keamanan, **tidak ada password admin permanen** yang ditanam di source code. Buat akun admin melalui CLI:
 ```powershell
 php d:\aplikasi\xampp\htdocs\mozarela\database\create_admin.php
 ```
+Masukkan nama lengkap, email admin, dan kata sandi (minimal 8 karakter). Password otomatis disimpan sebagai hash menggunakan `password_hash()`.
 
-Script akan meminta nama lengkap, email, dan password (min. 8 karakter) lalu menyimpannya menggunakan `password_hash()`.
+## 9. Mengakses Homepage
+Buka browser dan kunjungi:
+- **Beranda Publik:** `http://localhost/mozarela/`
+- **Katalog Kamar:** `http://localhost/mozarela/rooms`
+- **Fasilitas Hotel:** `http://localhost/mozarela/facilities`
+- **Tentang & Kontak:** `http://localhost/mozarela/about` & `http://localhost/mozarela/contact`
 
-## 5. Menjalankan Aplikasi
+## 10. Login Admin
+1. Buka `http://localhost/mozarela/login`.
+2. Masuk menggunakan email dan kata sandi admin yang Anda buat pada Langkah 8.
+3. Anda akan diarahkan otomatis ke `http://localhost/mozarela/admin`.
 
-1. Pastikan Apache dan MySQL XAMPP berjalan.
-2. Buka browser dan kunjungi:
-   - Situs Publik: `http://localhost/mozarela/`
-   - Katalog Kamar: `http://localhost/mozarela/rooms`
-   - Login: `http://localhost/mozarela/login`
-   - Registrasi Pelanggan: `http://localhost/mozarela/register`
-   - Dashboard Pelanggan: `http://localhost/mozarela/customer`
-   - Dashboard Admin: `http://localhost/mozarela/admin`
+## 11. Mendaftar Sebagai Customer
+1. Buka `http://localhost/mozarela/register`.
+2. Isi nama lengkap, email, telepon (opsional), dan kata sandi (minimal 8 karakter).
+3. Registrasi publik selalu menetapkan peran `customer` di server. Setelah mendaftar, masuk melalui `/login` untuk mengakses `http://localhost/mozarela/customer`.
 
-## 6. Akun Demo yang Aman
+## 12. Menjalankan Pengujian
+- **Lint PHP:** `Get-ChildItem -Recurse -Filter *.php | ForEach-Object { php -l $_.FullName }`
+- **Hasil Black Box Testing (54 Skenario):** Lihat [docs/black-box-test-cases.md](docs/black-box-test-cases.md) beserta bukti tangkapan layar di `docs/screenshots/`.
 
-- **Admin:** Dibuat melalui `php database/create_admin.php`. Pada pengujian lokal lingkungan ini telah dibuat akun `admin@mozarela.local` (ubah atau buat ulang dengan password pilihan Anda melalui CLI).
-- **Pelanggan (Customer):** Daftar secara mandiri melalui halaman `http://localhost/mozarela/register`. Registrasi publik selalu menetapkan peran `customer` di server.
+## 13. Lokasi Dokumentasi & File Hasil UAS
+- **Matriks Audit UAS:** `docs/AUDIT_MATRIX.md`
+- **Diagram Sistem (Use Case, 5 Activity, Flowchart, Navigasi, ERD, UI/UX):** `docs/diagrams.md`
+- **Makalah UAS (Markdown, PDF, & DOCX):**
+  - `docs/MAKALAH_UAS_MOZARELA.md`
+  - `docs/MAKALAH_UAS_MOZARELA.pdf`
+  - `docs/MAKALAH_UAS_MOZARELA.docx`
+- **Hasil Pengujian Black Box:** `docs/black-box-test-cases.md`
+- **Screenshot Bukti Aplikasi & Responsivitas:** `docs/screenshots/`
+- **Skema Database:** `database/schema.sql` & `database/seed_media.sql`
 
-## 7. Pengujian (Black Box & Concurrency)
-
-Hasil pengujian Black Box aktual (54 skenario, termasuk pengujian konkurensi *double booking* dengan `SELECT ... FOR UPDATE`, CSRF, XSS, SQLi, lazy expiration, dan price snapshot) terdokumentasi secara jujur di:
-- `docs/black-box-test-cases.md`
-
-## 8. Troubleshooting
-
-- **Halaman selain `/` menampilkan 404:** Pastikan file `.htaccess` ada di root `mozarela/` dan konfigurasi Apache `AllowOverride All` aktif untuk direktori `htdocs`.
-- **Gagal koneksi database:** Pastikan layanan MySQL XAMPP menyala dan kredensial di `config/database.php` sesuai.
-- **Gagal unggah foto kamar:** Pastikan direktori `assets/img/uploads/` memiliki izin tulis, format file JPG/PNG/WEBP, dan ukuran maksimal 2 MB.
-- **Informasi kontak di halaman Kontak kosong:** Ini adalah perilaku yang disengaja sesuai aturan proyek agar tidak menampilkan data hotel fiktif. Isi alamat, telepon, email, dan kebijakan melalui menu **Admin → Pengaturan Hotel**.
+> **Catatan Data Demonstrasi:** Identitas hotel, deskripsi, dan foto yang disertakan merupakan aset demonstrasi yang dapat diganti kapan saja melalui menu **Admin → Pengaturan Hotel** (`/admin/settings`) dan **Admin → Galeri Foto** (`/admin/gallery`). Seluruh transaksi pembayaran pada aplikasi ini bersifat **simulasi**.

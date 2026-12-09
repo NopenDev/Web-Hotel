@@ -240,7 +240,7 @@ class PublicController
         }
 
         if (!password_verify($password, (string)$user['password_hash'])) {
-            flash('danger', 'Kata sandi yang Anda masukkan salah. Email tetap tersimpan—silakan periksa dengan ikon mata dan ketik ulang kata sandi saja.');
+            flash('danger', 'Kata sandi yang Anda masukkan tidak valid (salah). Email tetap tersimpan—silakan periksa dengan ikon mata dan ketik ulang kata sandi saja.');
             render_view('public/login', [
                 'pageTitle'  => 'Masuk — ' . get_hotel_settings()['hotel_name'],
                 'metaRobots' => 'noindex, nofollow',

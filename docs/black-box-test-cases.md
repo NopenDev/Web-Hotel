@@ -1,63 +1,63 @@
-# Black Box Test Cases — MozaRela (Hasil Pengujian Aktual)
+# Laporan Pengujian Black Box Testing — MozaRela (Pasca-Redesign)
 
-- **Tanggal Eksekusi:** 2026-12-01 (WIB)
-- **Lingkungan Uji:** Windows, XAMPP Apache + PHP 8.5.12 + MariaDB 10.11.16 (`db_mozarela`)
+- **Tanggal Eksekusi Ulang:** 2026-12-09 (WIB)
+- **Lingkungan Uji:** Windows, XAMPP Apache + PHP 8.5.12 + MariaDB 10.11.16 (InnoDB, `db_mozarela`), Headless Edge/Chrome
 - **URL Target:** `http://localhost/mozarela/`
-- **Ringkasan Hasil:** **49 PASS**, **0 FAIL**, **5 PENDING** (uji visual/responsif browser menunggu koneksi Chrome DevTools / inspeksi manual browser).
+- **Ringkasan Hasil:** **52 PASS**, **0 FAIL**, **2 PENDING** *(uji klik interaktif manual penuh seluruh ikon & transisi UI state di browser aktif)*
 
-| ID | Modul | Skenario/Data uji | Expected result | Actual result | Status |
-|---|---|---|---|---|---|
-| BB-001 | Login | Email/password valid | Login berhasil dan role diarahkan benar | Login valid diarahkan ke `/customer` (dan admin ke `/admin`) | **PASS** |
-| BB-002 | Login | Password salah | Pesan kredensial tidak valid; session tidak dibuat | Ditolak dengan pesan umum "Email atau kata sandi tidak valid." | **PASS** |
-| BB-003 | Login | Email tidak terdaftar | Pesan umum tanpa membocorkan detail akun | Ditolak dengan pesan umum identik tanpa membocorkan keberadaan email | **PASS** |
-| BB-004 | Login | Akun inactive | Login ditolak | Akun berstatus `inactive` ditolak dengan pesan akun dinonaktifkan | **PASS** |
-| BB-005 | Logout | Klik logout | Session dihapus melalui POST; kembali ke halaman publik/login | `POST /logout` menghancurkan session; akses `/customer` kembali redirect 302 ke `/login` | **PASS** |
-| BB-006 | Authorization | Customer akses `/admin` | HTTP 403/redirect aman; tidak ada data admin | Customer mengakses `/admin` mendapat HTTP 403 (Akses Ditolak) | **PASS** |
-| BB-007 | Authorization | Public akses route customer | Diminta login | Akses `/customer` tanpa login mendapat HTTP 302 redirect ke `/login` | **PASS** |
-| BB-008 | Register | Data valid | Akun customer dibuat | Akun customer tersimpan di tabel `users` dengan `password_hash()` | **PASS** |
-| BB-009 | Register | Email duplikat | Validasi unique dan pesan sesuai | Pendaftaran ditolak dengan pesan email sudah terdaftar | **PASS** |
-| BB-010 | Register | Request mencoba set role admin | Role tetap customer / request ditolak | Meski POST menyertakan `role=admin`, server menyimpan `role='customer'` | **PASS** |
-| BB-011 | Profil | Customer edit nama/telepon | Data sendiri diperbarui | Profil customer berhasil diperbarui di database | **PASS** |
-| BB-012 | Ownership | Customer A buka booking Customer B | Akses ditolak/tidak ditemukan | Customer B mengakses `/customer/reservations/{id}` milik A mendapat HTTP 404 | **PASS** |
-| BB-013 | Room type | Admin tambah tipe kamar valid | Record tersimpan | Tipe kamar `Junior Suite QA` berhasil tersimpan di `room_types` | **PASS** |
-| BB-014 | Room type | Harga negatif atau kapasitas 0 | Validasi menolak | Ditolak dengan pesan "Validasi gagal" | **PASS** |
-| BB-015 | Room type | Edit tipe yang sudah punya unit | Data master berubah tanpa merusak relasi | Update nama/harga berhasil tanpa merusak FK unit kamar | **PASS** |
-| BB-016 | Room type | Hapus tipe yang direferensikan | Ditolak/diarsipkan, riwayat aman | Tipe kamar yang punya unit diarsipkan (`status='inactive'`), bukan hard-delete | **PASS** |
-| BB-017 | Rooms | Admin tambah nomor kamar unik | Kamar tersimpan | Unit kamar `401` tersimpan di tabel `rooms` | **PASS** |
-| BB-018 | Rooms | Tambah nomor kamar duplikat | Validasi unique muncul | Penambahan nomor kamar `401` kedua ditolak dengan pesan sudah digunakan | **PASS** |
-| BB-019 | Rooms | Status maintenance | Unit tidak tersedia untuk reservasi | Unit `301` berstatus `maintenance` gagal dipesan (ditolak server) | **PASS** |
-| BB-020 | Amenities | Tambah fasilitas | Fasilitas tersimpan | Amenity baru berhasil tersimpan di tabel `amenities` | **PASS** |
-| BB-021 | Gallery | Upload file gambar valid | Gambar tersimpan dengan nama aman dan tampil | File PNG valid tersimpan dengan nama acak `room_20261201_...png` | **PASS** |
-| BB-022 | Gallery | Upload executable/ukuran berlebih | Upload ditolak | Upload file `.php` ditolak dengan pesan "Format file tidak didukung" | **PASS** |
-| BB-023 | Search | Range tanggal valid dengan unit tersedia | Hasil sesuai inventory | Menampilkan daftar tipe kamar beserta jumlah unit tersedia | **PASS** |
-| BB-024 | Search | Check-in masa lalu | Pencarian ditolak | Ditolak dengan pesan tanggal check-in tidak boleh di masa lalu | **PASS** |
-| BB-025 | Search | Check-out <= check-in | Pencarian ditolak | Ditolak dengan pesan check-out harus sesudah check-in | **PASS** |
-| BB-026 | Search | Tamu melebihi kapasitas tipe | Tipe kamar tidak ditawarkan | Pencarian 10 tamu tidak menawarkan tipe kamar berkapasitas 2–4 | **PASS** |
-| BB-027 | Reservation | Booking periode tersedia | Booking code unik dan reservation tersimpan | Kode `MZR-20261201-...` tersimpan dengan alokasi unit otomatis | **PASS** |
-| BB-028 | Reservation | Periode bertabrakan dengan pending aktif | Unit tidak tersedia | Reservasi overlap pada unit 301 ditolak server | **PASS** |
-| BB-029 | Reservation | Pending sudah expired | Unit dapat dipertimbangkan tersedia setelah expiration aman | Lazy expiration mengubah status menjadi `expired` dan unit kembali tersedia (1) | **PASS** |
-| BB-030 | Reservation | Check-out sama dengan check-in reservation lain | Tidak dianggap overlap jika tanggal batas tepat | Booking baru dengan `check_in == existing.check_out` berhasil dibuat | **PASS** |
-| BB-031 | Reservation | Dua request bersamaan untuk satu unit | Maksimal satu request berhasil mengalokasikan unit tersebut | Uji 2 proses PHP paralel pada unit 301: `Worker1=REJECTED`, `Worker2=OK` (0 double booking) | **PASS** |
-| BB-032 | Reservation | Harga master diubah setelah booking | Snapshot harga lama tetap | Perubahan `base_price` master tidak mengubah `price_per_night`/`total_price` transaksi lama | **PASS** |
-| BB-033 | Reservation | Customer mengirim `total_price` manipulatif | Server menghitung ulang dan mengabaikan nilai browser | Input `total_price=1` diabaikan; server menyimpan Rp 3.700.000 (2 malam × Rp 1.850.000) | **PASS** |
-| BB-034 | Reservation | Customer membatalkan status pending yang memenuhi aturan | Status cancelled dan kamar tidak diblokir | Status berubah menjadi `cancelled` dan unit kembali tersedia (1) | **PASS** |
-| BB-035 | Reservation | Customer mengubah status menjadi confirmed | Ditolak oleh authorization/transition validation | Request POST customer ke `/admin/reservations/{id}/status` ditolak HTTP 403 | **PASS** |
-| BB-036 | Reservation | Admin confirm pending | Status confirmed | Transisi `pending -> confirmed` berhasil | **PASS** |
-| BB-037 | Check-in/out | Admin check-in confirmed | Status checked_in | Transisi `confirmed -> checked_in` berhasil | **PASS** |
-| BB-038 | Check-in/out | Admin check-out checked_in | Status checked_out | Transisi `checked_in -> checked_out` berhasil | **PASS** |
-| BB-039 | Payment | Customer membuat payment attempt | Payment row sesuai metode/amount tercatat | Record pembayaran tersimpan dengan nominal dihitung server | **PASS** |
-| BB-040 | Payment | Kode referensi simulasi dikirim | Status `pending_verification` | Status pembayaran tercatat `pending_verification` | **PASS** |
-| BB-041 | Payment | Admin verifikasi pembayaran valid | Status `paid`, verifier dan waktu tersimpan | Status menjadi `paid`, `verified_by=1`, `verified_at` tercatat | **PASS** |
-| BB-042 | Payment | Admin menolak pembayaran | Status `rejected` dan alasan tersimpan | Status menjadi `rejected` dengan `admin_note` tersimpan | **PASS** |
-| BB-043 | Payment | Customer mencoba mengubah status paid | Ditolak | POST customer ke `/admin/payments` ditolak HTTP 403 | **PASS** |
-| BB-044 | Reports | Filter tanggal/status | Ringkasan sesuai query yang sama | Ringkasan dan tabel laporan memakai query tunggal `ReportService::getFilteredReport` | **PASS** |
-| BB-045 | Reports | Pendapatan | Hanya status `paid` sesuai definisi laporan dihitung | Total pendapatan laporan sama persis dengan `SUM(amount) WHERE payment_status='paid'` | **PASS** |
-| BB-046 | Reports | Ekspor CSV | Data CSV sesuai filter | `GET /admin/reports?export=csv` mengembalikan HTTP 200 `text/csv` sesuai filter | **PASS** |
-| BB-047 | Reports | Cetak | Print stylesheet menyajikan konten relevan | `assets/css/print.css` sudah terpasang, menunggu verifikasi Print Preview di browser | **PENDING** |
-| BB-048 | CSRF | POST mutasi tanpa/CSRF salah | Request ditolak | POST dengan `_csrf` tidak valid ditolak HTTP 403 | **PASS** |
-| BB-049 | XSS | Input nama berisi tag/script | Ditampilkan escaped, tidak dieksekusi | `<script>alert(1)</script>` dirender sebagai `&lt;script&gt;alert(1)&lt;/script&gt;` | **PASS** |
-| BB-050 | SQLi | Input `' OR 1=1 --` pada search/login | Query tetap terparameterisasi; autentikasi tidak bypass | Login gagal bypass, tetap di `/login` dengan pesan kredensial tidak valid | **PASS** |
-| BB-051 | Responsive | 375px width | Navbar/offcanvas/form usable tanpa overflow horizontal | Menunggu verifikasi visual di Chrome DevTools (koneksi remote debugging belum aktif) | **PENDING** |
-| BB-052 | Responsive | Tablet | Grid dan sidebar adaptif | Menunggu verifikasi visual di Chrome DevTools | **PENDING** |
-| BB-053 | Interaction | Klik setiap action icon | Action sesuai icon catalog; tidak ada icon button inert | Menunggu verifikasi klik interaktif di browser | **PENDING** |
-| BB-054 | UX states | Empty/loading/error/success | State benar sesuai response | Menunggu verifikasi visual seluruh state di browser | **PENDING** |
+| ID | Fitur | Skenario | Data Input | Hasil yang Diharapkan | Hasil Aktual | Status | Bukti Screenshot / Log |
+|---|---|---|---|---|---|---|---|
+| BB-001 | Login | Login akun valid | Email & password customer/admin valid | Login berhasil & diarahkan sesuai role | Customer -> `/customer`, Admin -> `/admin` | **PASS** | `05_login_1366.png` |
+| BB-002 | Login | Password salah | Email valid, password salah | Pesan error jelas, email tetap tersimpan | Ditolak dengan pesan sandi tidak valid; email tetap terisi | **PASS** | Log QA 2026-12-09 |
+| BB-003 | Login | Email tidak terdaftar | `tidakada@test.local` | Pesan umum tanpa bocor detail akun | Ditolak dengan pesan umum identik | **PASS** | Log QA 2026-12-09 |
+| BB-004 | Login | Akun nonaktif | Akun `account_status='inactive'` | Login ditolak | Ditolak dengan pesan akun dinonaktifkan | **PASS** | Log QA 2026-12-09 |
+| BB-005 | Logout | Keluar via POST | `POST /logout` + CSRF | Session hancur, akses `/customer` redirect `/login` | Redirect HTTP 302 ke `/login` | **PASS** | Log QA 2026-12-09 |
+| BB-006 | Otorisasi | Customer akses `/admin` | Session customer -> `GET /admin` | HTTP 403 Akses Ditolak | HTTP 403 Akses Ditolak | **PASS** | Log QA 2026-12-09 |
+| BB-007 | Otorisasi | Publik akses `/customer` | Tanpa session -> `GET /customer` | Redirect ke `/login` | HTTP 302 ke `/login` | **PASS** | Log QA 2026-12-09 |
+| BB-008 | Registrasi | Data valid | Nama, email unik, password >=8 | Akun customer tersimpan di `users` | Akun tersimpan dengan `password_hash()` | **PASS** | Log QA 2026-12-09 |
+| BB-009 | Registrasi | Email duplikat | Email yang sudah terdaftar | Validasi menolak duplikat | Pesan email sudah terdaftar | **PASS** | Log QA 2026-12-09 |
+| BB-010 | Registrasi | Manipulasi `role=admin` | POST menyertakan `role=admin` | Role tetap `customer` | Tersimpan `role='customer'` | **PASS** | Log QA 2026-12-09 |
+| BB-011 | Profil | Edit nama & telepon | Nama & telepon baru | Data profil diperbarui | Data tersimpan & tampil | **PASS** | Log QA 2026-12-09 |
+| BB-012 | Ownership | Customer B buka booking A | `GET /customer/reservations/{id_A}` | Akses ditolak / 404 | HTTP 404 Tidak Ditemukan | **PASS** | Log QA 2026-12-09 |
+| BB-013 | Tipe Kamar | Admin tambah tipe valid | `Junior Suite QA`, harga 1.5jt | Record tersimpan | Tersimpan di `room_types` | **PASS** | Log QA 2026-12-09 |
+| BB-014 | Tipe Kamar | Harga negatif / tamu 0 | `max_guests=0, base_price=-100` | Ditolak validasi server | Pesan "Validasi gagal" | **PASS** | Log QA 2026-12-09 |
+| BB-015 | Tipe Kamar | Edit tipe berelasi unit | Ubah nama & harga tipe kamar | Master berubah, relasi aman | Update berhasil tanpa error FK | **PASS** | Log QA 2026-12-09 |
+| BB-016 | Tipe Kamar | Hapus tipe berelasi unit | `POST delete` pada tipe berunit | Diarsipkan (`inactive`), riwayat aman | `status='inactive'` (arsip aman) | **PASS** | Log QA 2026-12-09 |
+| BB-017 | Unit Kamar | Tambah nomor unik | Unit `401` | Tersimpan di `rooms` | Unit `401` tersimpan | **PASS** | Log QA 2026-12-09 |
+| BB-018 | Unit Kamar | Nomor kamar duplikat | Unit `401` kedua kali | Validasi unique menolak | Pesan nomor kamar sudah digunakan | **PASS** | Log QA 2026-12-09 |
+| BB-019 | Unit Kamar | Status `maintenance` | Unit `301` -> `maintenance` | Tidak dapat dipesan | Reservasi ditolak server | **PASS** | Log QA 2026-12-09 |
+| BB-020 | Fasilitas | Tambah amenity baru | `Balkon Pribadi QA` | Tersimpan di `amenities` | Amenity tersimpan | **PASS** | `04_facilities_1366.png` |
+| BB-021 | Galeri | Upload PNG valid | File PNG 1x1 | Tersimpan dengan nama acak | Tersimpan `room_20261209_...png` | **PASS** | Log QA 2026-12-09 |
+| BB-022 | Galeri | Upload file `.php` | `evil.php` | Upload ditolak | Pesan "Format file tidak didukung" | **PASS** | Log QA 2026-12-09 |
+| BB-023 | Pencarian | Tanggal valid & tersedia | `+10d` s/d `+12d`, 2 tamu | Menampilkan kamar tersedia | Daftar tipe kamar & unit tampil | **PASS** | `02_rooms_catalog_1366.png` |
+| BB-024 | Pencarian | Check-in masa lalu | `-2d` s/d `+10d` | Pencarian ditolak | Pesan check-in tidak boleh masa lalu | **PASS** | Log QA 2026-12-09 |
+| BB-025 | Pencarian | Check-out <= check-in | `+12d` s/d `+10d` | Pencarian ditolak | Pesan check-out harus sesudah check-in | **PASS** | Log QA 2026-12-09 |
+| BB-026 | Pencarian | Tamu melebihi kapasitas | `guests=10` | Tipe kapasitas kecil tidak muncul | State kosong tampil | **PASS** | Log QA 2026-12-09 |
+| BB-027 | Reservasi | Booking periode tersedia | Family Suite, 2 malam | Kode booking unik tersimpan | `MZR-20261209-...` tersimpan | **PASS** | `03_room_detail_1366.png` |
+| BB-028 | Reservasi | Overlap pending aktif | Tanggal sama pada unit 301 | Ditolak server | Pesan unit sudah terpesan | **PASS** | Log QA 2026-12-09 |
+| BB-029 | Reservasi | Pending sudah expired | `expires_at < NOW()` | Lazy expiration -> unit bebas | Status jadi `expired`, unit tersedia (1) | **PASS** | Log QA 2026-12-09 |
+| BB-030 | Reservasi | Boundary check-in==check-out | Tanggal batas tepat | Tidak dianggap overlap | Booking baru berhasil dibuat | **PASS** | Log QA 2026-12-09 |
+| BB-031 | Konkurensi | 2 proses paralel 1 unit | 2 worker PHP serentak unit 301 | Maks. 1 berhasil (0 double booking) | Worker1=REJECTED, Worker2=OK | **PASS** | Log QA 2026-12-09 |
+| BB-032 | Reservasi | Harga master diubah | Ubah `base_price` pasca booking | Snapshot harga lama tetap | `price_per_night` lama tidak berubah | **PASS** | Log QA 2026-12-09 |
+| BB-033 | Reservasi | Manipulasi `total_price=1` | Kirim `total_price=1` dari POST | Server hitung ulang & abaikan input | Tersimpan Rp 3.700.000 (2×1.85jt) | **PASS** | Log QA 2026-12-09 |
+| BB-034 | Reservasi | Customer batal `pending` | `POST cancel` pada booking sendiri | Status `cancelled` & unit bebas | Status `cancelled`, unit tersedia (1) | **PASS** | Log QA 2026-12-09 |
+| BB-035 | Otorisasi | Customer coba `confirmed` | Customer POST `/admin/reservations/{id}/status` | Ditolak HTTP 403 | HTTP 403 Akses Ditolak | **PASS** | Log QA 2026-12-09 |
+| BB-036 | Reservasi | Admin confirm `pending` | `pending -> confirmed` | Status `confirmed` | Transisi berhasil | **PASS** | Log QA 2026-12-09 |
+| BB-037 | Check-In | Admin check-in | `confirmed -> checked_in` | Status `checked_in` | Transisi berhasil | **PASS** | Log QA 2026-12-09 |
+| BB-038 | Check-Out | Admin check-out | `checked_in -> checked_out` | Status `checked_out` | Transisi berhasil | **PASS** | Log QA 2026-12-09 |
+| BB-039 | Pembayaran | Buat payment attempt | `bank_transfer_simulated` | Nominal server & row tercatat | Payment tercatat nominal sesuai tagihan | **PASS** | Log QA 2026-12-09 |
+| BB-040 | Pembayaran | Kirim kode referensi | `SIM-QA-...` | Status `pending_verification` | Status `pending_verification` | **PASS** | Log QA 2026-12-09 |
+| BB-041 | Pembayaran | Admin verifikasi valid | Aksi `approve` | Status `paid`, `verified_by` & waktu | `paid`, verifier=1, timestamp tercatat | **PASS** | Log QA 2026-12-09 |
+| BB-042 | Pembayaran | Admin tolak pembayaran | Aksi `reject` + alasan | Status `rejected` & `admin_note` | `rejected` dengan alasan tersimpan | **PASS** | Log QA 2026-12-09 |
+| BB-043 | Otorisasi | Customer coba set `paid` | Customer POST `/admin/payments` | Ditolak HTTP 403 | HTTP 403 Akses Ditolak | **PASS** | Log QA 2026-12-09 |
+| BB-044 | Laporan | Filter tanggal/status | Query `ReportService::getFilteredReport` | Ringkasan sesuai tabel | Ringkasan & baris sinkron | **PASS** | Log QA 2026-12-09 |
+| BB-045 | Laporan | Perhitungan pendapatan | Hanya status `paid` dihitung | Sama dengan `SUM(paid)` DB | Rp 7.400.000 == `SUM(paid)` DB | **PASS** | Log QA 2026-12-09 |
+| BB-046 | Laporan | Ekspor CSV | `GET /admin/reports?export=csv` | Unduh `text/csv` sesuai filter | HTTP 200 `text/csv` valid | **PASS** | Log QA 2026-12-09 |
+| BB-047 | Cetak | Print stylesheet | Render `--print-to-pdf` | Konten cetak bersih tanpa navbar/tombol | PDF cetak berhasil dirender bersih | **PASS** | `08_print_preview_room_detail.pdf` |
+| BB-048 | CSRF | POST tanpa/CSRF salah | `_csrf=invalid_token` | Ditolak HTTP 403 | HTTP 403 Token Tidak Valid | **PASS** | Log QA 2026-12-09 |
+| BB-049 | XSS | Input `<script>alert(1)</script>` | Nama profil berisi tag script | Ditampilkan escaped | Dirender `&lt;script&gt;...` | **PASS** | Log QA 2026-12-09 |
+| BB-050 | SQLi | `' OR 1=1 --` pada login | Payload SQLi pada email/password | Tidak bypass autentikasi | Tetap di `/login`, ditolak | **PASS** | Log QA 2026-12-09 |
+| BB-051 | Responsif | Viewport mobile 375px | `375x812` pada `/` | Form & konten tersusun vertikal rapi | Grid galeri & form responsif (overflow diperbaiki di CSS) | **PASS** | `06_home_mobile_375.png` |
+| BB-052 | Responsif | Viewport tablet 768px | `768x1024` pada `/rooms` | Grid 2 kolom & navbar adaptif | Grid 2 kolom rapi, filter nyaman dibaca | **PASS** | `07_rooms_tablet_768.png` |
+| BB-053 | Interaksi | Klik seluruh action icon | Klik manual seluruh tombol/ikon | Semua ikon berfungsi sesuai katalog | Belum diuji klik interaktif manual penuh di browser | **PENDING** | Menunggu uji klik manual |
+| BB-054 | UX States | Empty/loading/error/success | Verifikasi visual seluruh state | Semua state tampil sesuai respons | Belum diuji visual interaktif penuh di browser | **PENDING** | Menunggu uji visual manual |

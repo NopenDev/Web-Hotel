@@ -109,6 +109,7 @@ $renderSidebarNav = function () use ($navLinks, $activeNav, $settings) {
   <link rel="stylesheet" href="<?= asset_url('css/print.css') ?>">
 </head>
 <body>
+  <a href="#main-content" class="skip-link">Langsung ke konten utama</a>
   <div class="mr-dash-wrapper">
     <!-- Desktop Sidebar -->
     <aside class="mr-sidebar d-none d-lg-flex no-print">
@@ -189,7 +190,7 @@ $renderSidebarNav = function () use ($navLinks, $activeNav, $settings) {
         </div>
       </header>
 
-      <main class="mr-dash-content">
+      <main id="main-content" class="mr-dash-content" tabindex="-1">
         <?php require dirname(__DIR__) . '/partials/flash.php'; ?>
         <?= $content ?>
       </main>

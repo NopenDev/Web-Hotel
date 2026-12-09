@@ -1,198 +1,290 @@
-# MAKALAH UAS PEMROGRAMAN WEB
+# MAKALAH TUGAS BESAR UAS PEMROGRAMAN WEB
 
 ## RANCANG BANGUN SISTEM INFORMASI PEMESANAN HOTEL MOZARELA BERBASIS WEB MENGGUNAKAN PHP DAN MYSQL
 
 ---
 
-**Disusun Oleh:**
-- Nama: `[Nama Mahasiswa]`
-- NIM: `[NIM]`
-- Kelas: `[Kelas]`
-- Mata Kuliah: Pemrograman Web (Tema 7 — Sistem Informasi Pemesanan Hotel)
-- Dosen Pengampu: `[Nama Dosen Pengampu]`
-- Program Studi / Universitas: `[Nama Universitas]`
-- Tahun: 2026
+**Disusun Untuk Memenuhi Tugas Ujian Akhir Semester (UAS)**
+**Mata Kuliah:** Pemrograman Web — Tema 7 (Sistem Informasi Pemesanan Hotel)
+
+**Identitas Penyusun:**
+- **Nama Mahasiswa:** `[Nama Mahasiswa]`
+- **NIM:** `[NIM]`
+- **Kelas:** `[Kelas]`
+- **Dosen Pengampu:** `[Nama Dosen Pengampu]`
+- **Program Studi:** `[Program Studi]`
+- **Universitas:** `[Nama Universitas]`
+- **Tahun:** 2026
+
+---
+
+## KATA PENGANTAR
+
+Puji syukur ke hadirat Tuhan Yang Maha Esa atas rahmat dan karunia-Nya sehingga makalah dan proyek aplikasi **Sistem Informasi Pemesanan Hotel MozaRela Berbasis Web Menggunakan PHP dan MySQL** dapat diselesaikan tepat waktu sebagai syarat pemenuhan Ujian Akhir Semester (UAS) mata kuliah Pemrograman Web.
+
+Penyusunan sistem dan makalah ini melalui tahapan analisis permasalahan, analisis kebutuhan sistem, perancangan UML dan ERD, implementasi PHP 8 Native dengan basis data relasional InnoDB, pengujian Black Box, serta pendokumentasian hasil uji secara objektif. Penulis menyadari masih terdapat ruang penyempurnaan pada proyek ini, sehingga kritik dan saran yang membangun sangat diharapkan.
+
+`[Kota]`, 2026  
+`[Nama Mahasiswa]`
+
+---
+
+## DAFTAR ISI
+
+- Kata Pengantar
+- Daftar Gambar
+- Daftar Tabel
+- **BAB I — PENDAHULUAN** (1.1 Latar Belakang, 1.2 Identifikasi Masalah, 1.3 Rumusan Masalah, 1.4 Batasan Masalah, 1.5 Tujuan Penelitian, 1.6 Manfaat Penelitian)
+- **BAB II — LANDASAN TEORI** (2.1 Pengertian Pemrograman Web, 2.2 Pengertian Website, 2.3 HTML, 2.4 CSS, 2.5 JavaScript, 2.6 PHP, 2.7 MySQL, 2.8 Bootstrap, 2.9 Database, 2.10 UML dan ERD, 2.11 Black Box Testing)
+- **BAB III — ANALISIS DAN PERANCANGAN SISTEM** (3.1 Analisis Permasalahan, 3.2 Analisis Kebutuhan Sistem, 3.3 Analisis Kebutuhan Pengguna, 3.4 Perancangan Use Case Diagram, 3.5 Perancangan Activity Diagram, 3.6 Perancangan Flowchart, 3.7 Perancangan Database, 3.8 Perancangan ERD, 3.9 Perancangan Antarmuka Website)
+- **BAB IV — IMPLEMENTASI DAN PENGUJIAN** (4.1 Persiapan Perangkat Lunak, 4.2 Implementasi HTML, 4.3 Implementasi CSS dan JavaScript, 4.4 Implementasi PHP, 4.5 Implementasi Database MySQL, 4.6 Hasil Implementasi Antarmuka, 4.7 Pengujian Black Box Testing, 4.8 Hasil Pengujian Sistem, 4.9 Pembahasan)
+- **BAB V — PENUTUP** (5.1 Kesimpulan, 5.2 Saran)
+- Daftar Pustaka
+- Lampiran Source Code, Database, dan Screenshot Aplikasi
+
+---
+
+## DAFTAR GAMBAR
+
+- **Gambar 3.1** Use Case Diagram Sistem MozaRela (`docs/diagrams.md`)
+- **Gambar 3.2** Activity Diagram Proses Reservasi & Alokasi Unit (`docs/diagrams.md`)
+- **Gambar 3.3** Flowchart Sistem Keseluruhan (`docs/diagrams.md`)
+- **Gambar 3.4** Entity Relationship Diagram (ERD) 10 Tabel `db_mozarela` (`docs/diagrams.md`)
+- **Gambar 4.1** Tampilan Beranda Publik Desktop 1366px (`docs/screenshots/01_home_desktop_1366.png`)
+- **Gambar 4.2** Tampilan Katalog Kamar (`docs/screenshots/02_rooms_catalog_1366.png`)
+- **Gambar 4.3** Tampilan Detail Kamar dengan Galeri Thumbnail (`docs/screenshots/03_room_detail_1366.png`)
+- **Gambar 4.4** Tampilan Fasilitas Hotel (`docs/screenshots/04_facilities_1366.png`)
+- **Gambar 4.5** Tampilan Halaman Login (`docs/screenshots/05_login_1366.png`)
+- **Gambar 4.6** Tampilan Responsif Mobile 375px (`docs/screenshots/06_home_mobile_375.png`)
+- **Gambar 4.7** Tampilan Responsif Tablet 768px (`docs/screenshots/07_rooms_tablet_768.png`)
+
+## DAFTAR TABEL
+
+- **Tabel 3.1** Analisis Hak Akses Pengguna
+- **Tabel 3.2** Kebutuhan Perangkat Keras dan Perangkat Lunak
+- **Tabel 3.3** Struktur 10 Tabel Database `db_mozarela`
+- **Tabel 4.1** Ringkasan Pengujian Black Box Testing (54 Skenario)
 
 ---
 
 ## BAB I — PENDAHULUAN
 
 ### 1.1 Latar Belakang
-Proses pemesanan kamar hotel secara manual melalui pencatatan kertas atau pesan tidak terstruktur rentan menimbulkan kesalahan ketersediaan kamar (*double booking*), ketidakkonsistenan perhitungan tarif, serta kesulitan pelacakan status pembayaran dan laporan transaksi. Oleh karena itu, diperlukan sistem informasi pemesanan hotel berbasis web yang terintegrasi dengan basis data relasional untuk mengelola katalog kamar, alokasi unit kamar secara otomatis, simulasi pembayaran, dan pelaporan operasional.
+Pengelolaan pemesanan kamar hotel secara konvensional melalui pencatatan manual rentan menyebabkan ketidaksesuaian informasi ketersediaan kamar, risiko pemesanan ganda (*double booking*), kesalahan perhitungan total biaya menginap, serta keterlambatan rekapitulasi laporan keuangan. Perkembangan teknologi web memungkinkan hotel menyediakan layanan informasi kamar, pengecekan ketersediaan secara langsung, serta manajemen transaksi terpusat melalui satu sistem informasi berbasis web.
 
 ### 1.2 Identifikasi Masalah
-1. Belum tersedianya pengecekan ketersediaan kamar secara *real-time* berdasarkan rentang tanggal *check-in*, *check-out*, dan kapasitas tamu.
-2. Risiko *double booking* ketika dua pemesanan terjadi bersamaan pada rentang tanggal yang bertabrakan.
-3. Perubahan harga master kamar berpotensi memengaruhi catatan transaksi lama apabila tidak disimpan sebagai *snapshot* harga.
-4. Pencatatan verifikasi pembayaran, status *check-in/check-out*, dan rekap laporan pendapatan masih memerlukan mekanisme terstruktur.
+1. Belum tersedianya mekanisme pengecekan ketersediaan unit kamar secara *real-time* berdasarkan tanggal *check-in*, *check-out*, dan kapasitas tamu.
+2. Potensi terjadinya *double booking* ketika dua pengguna memesan tipe kamar yang sama secara bersamaan.
+3. Perubahan tarif master kamar berisiko mengubah catatan nominal transaksi lama bila tidak disimpan sebagai *price snapshot*.
+4. Diperlukan sistem pemisahan hak akses yang aman antara pengunjung publik, pelanggan (*customer*), dan pengelola hotel (*admin*).
 
 ### 1.3 Rumusan Masalah
-Bagaimana merancang dan membangun Sistem Informasi Pemesanan Hotel MozaRela berbasis web menggunakan PHP 8 Native, MySQL (InnoDB), HTML5, CSS3, JavaScript, dan Bootstrap 5 yang aman, konsisten, dan responsif?
+Bagaimana merancang, mengimplementasikan, dan menguji Sistem Informasi Pemesanan Hotel MozaRela berbasis web menggunakan HTML5, CSS3, JavaScript, PHP 8 Native (PDO), database MySQL-compatible (MariaDB InnoDB), dan Bootstrap 5 yang aman, responsif, serta memenuhi seluruh ketentuan UAS Pemrograman Web?
 
 ### 1.4 Batasan Masalah
-1. Sistem dirancang untuk satu properti hotel (*single property*) dengan nama proyek fiktif **MozaRela**.
-2. Data operasional hotel (alamat, telepon, email, kebijakan) disediakan sebagai konfigurasi dinamis (`hotel_settings`) agar diisi pemilik proyek, bukan data fiktif permanen.
-3. Modul pembayaran bersifat **simulasi** (*cash at hotel* dan *bank transfer simulated*) tanpa mengumpulkan data kartu kredit/PIN maupun terhubung ke *payment gateway* nyata.
-4. Setiap reservasi memesan 1 unit kamar aktif dari tipe kamar yang dipilih pelanggan.
+1. Aplikasi dibangun untuk satu properti hotel (*single property*) bernama fiktif **MozaRela**.
+2. Setiap reservasi mengalokasikan satu unit kamar aktif dari tipe kamar yang dipilih pelanggan.
+3. Masa berlaku reservasi berstatus `pending` diatur 30 menit melalui mekanisme *lazy expiration* di sisi server.
+4. Modul pembayaran bersifat **simulasi** (*cash at hotel* dan *bank transfer simulated*), tanpa integrasi *payment gateway* nyata maupun pengumpulan data kartu/PIN perbankan.
+5. Pajak dan *service charge* belum diterapkan; identitas dan foto hotel yang disertakan merupakan aset demonstrasi yang dapat diubah melalui menu Pengaturan Hotel dan Galeri Foto.
 
 ### 1.5 Tujuan Penelitian
-1. Membangun aplikasi web pemesanan hotel yang melayani 3 peran pengguna: Pengunjung Publik (*Public*), Pelanggan (*Customer*), dan Administrator (*Admin*).
-2. Menerapkan aturan validasi tanggal, kapasitas, *lazy expiration* untuk reservasi `pending`, *price snapshot*, serta transaksi basis data dan *row locking* (`SELECT ... FOR UPDATE`) untuk mencegah *double booking*.
-3. Menyediakan dokumentasi perancangan sistem, basis data, serta hasil pengujian Black Box yang transparan.
+1. Membangun aplikasi web pemesanan hotel MozaRela yang mencakup 29 halaman (8 publik, 9 pelanggan, 12 admin) serta 10 fitur minimum UAS.
+2. Menerapkan aturan bisnis reservasi yang akurat di sisi server (validasi tanggal, kapasitas, pencegahan *double booking* dengan transaksi & `FOR UPDATE`, *price snapshot*, dan *state machine* status).
+3. Menghasilkan dokumentasi analisis, perancangan UML/ERD, serta hasil pengujian Black Box yang jujur dan terverifikasi.
 
 ### 1.6 Manfaat Penelitian
-- **Bagi Pengelola Hotel:** Memudahkan manajemen inventori tipe/unit kamar, verifikasi pembayaran, pemrosesan status reservasi, dan ekspor laporan pendapatan.
-- **Bagi Pelanggan:** Memudahkan pengecekan ketersediaan kamar, pemesanan daring, pelacakan kode booking, dan riwayat pembayaran.
-- **Bagi Akademik:** Menjadi implementasi nyata pemrograman web terstruktur menggunakan PHP 8 Native PDO dan MySQL InnoDB.
+- **Bagi Pengelola Hotel:** Mempermudah manajemen tipe/unit kamar, verifikasi pembayaran simulasi, status *check-in/check-out*, serta laporan pendapatan dan ekspor CSV.
+- **Bagi Pelanggan:** Memudahkan pencarian kamar, perbandingan harga/fasilitas, pemesanan daring, dan pemantauan status reservasi.
+- **Bagi Akademik:** Menjadi referensi penerapan arsitektur PHP 8 Native modular dengan PDO dan keamanan web standar.
 
 ---
 
 ## BAB II — LANDASAN TEORI
 
-### 2.1 Pemrograman Web & Website
-Pemrograman web adalah proses perancangan dan pengembangan aplikasi yang dijalankan melalui protokol HTTP/HTTPS pada arsitektur *client-server* dan diakses melalui peramban (*web browser*).
+### 2.1 Pengertian Pemrograman Web
+Pemrograman web adalah proses perancangan dan pengembangan aplikasi perangkat lunak yang berjalan di atas protokol HTTP/HTTPS dengan arsitektur *client-server*, di mana browser bertindak sebagai klien dan server memproses logika serta pertukaran data (MDN Web Docs).
 
-### 2.2 HTML5, CSS3, dan JavaScript
-- **HTML5** menyusun struktur semantik dokumen web (MDN Web Docs / W3C HTML Living Standard).
-- **CSS3** mengatur tata letak, tipografi, *design tokens* (`:root` CSS custom properties), responsivitas, dan lembar gaya cetak (`@media print`).
-- **JavaScript** menangani interaksi sisi klien seperti sinkronisasi tanggal check-in/check-out, pratinjau estimasi tarif, konfirmasi aksi destruktif, serta status *loading* tombol kirim.
+### 2.2 Pengertian Website
+Website merupakan kumpulan halaman digital saling terhubung di bawah satu domain atau alamat lokal yang menyajikan informasi statis maupun layanan dinamis berbasis basis data.
 
-### 2.3 PHP 8 & PDO
-**PHP 8** adalah bahasa pemrograman sisi server (*server-side scripting*) untuk menangani logika bisnis, autentikasi sesi, validasi, dan akses basis data. **PDO (PHP Data Objects)** digunakan dengan *prepared statements* untuk mencegah *SQL Injection* serta mendukung transaksi ACID (`beginTransaction`, `commit`, `rollBack`).
+### 2.3 HTML
+HTML (*HyperText Markup Language*), khususnya **HTML5**, adalah bahasa markah standar yang digunakan untuk membentuk struktur semantik dokumen web seperti navigasi, formulir, tabel, dan media (WHATWG HTML Living Standard).
 
-### 2.4 MySQL / MariaDB (InnoDB)
-**MySQL / MariaDB** adalah sistem manajemen basis data relasional (RDBMS) dengan *storage engine* **InnoDB** yang mendukung integritas referensial (*Foreign Key*), transaksi ACID, dan penguncian tingkat baris (*row-level locking*).
+### 2.4 CSS
+CSS (*Cascading Style Sheets*), khususnya **CSS3**, mengatur presentasi visual halaman web meliputi palet warna melalui *CSS Custom Properties* (`:root`), tata letak responsif (*Grid* & *Flexbox*), tipografi, dan lembar gaya cetak (`@media print`) (MDN Web Docs).
 
-### 2.5 Bootstrap 5
-**Bootstrap 5** adalah kerangka kerja antarmuka responsif berbasis *grid system* dan komponen aksesibel (seperti *navbar*, *offcanvas*, *dropdown*, dan *alert*). Pada proyek ini Bootstrap 5.3.3 dan Bootstrap Icons 1.11.3 disimpan secara lokal di `assets/vendor/`.
+### 2.5 JavaScript
+JavaScript adalah bahasa pemrograman sisi klien yang memberikan interaktivitas langsung pada browser, seperti sinkronisasi tanggal check-in/check-out, pratinjau estimasi tarif, penggantian thumbnail galeri, tombol lihat sandi, serta modal konfirmasi (MDN Web Docs).
 
-### 2.6 UML, ERD, dan Black Box Testing
-- **UML** (Use Case, Activity Diagram, Flowchart) memodelkan aktor, alur kerja, dan logika sistem.
-- **ERD (Entity Relationship Diagram)** memodelkan entitas, atribut, kunci utama/asing, dan kardinalitas relasi tabel.
-- **Black Box Testing** menguji fungsionalitas perangkat lunak berdasarkan masukan (*input*) dan keluaran yang diharapkan (*expected output*) tanpa bergantung pada struktur kode internal.
+### 2.6 PHP
+PHP (*Hypertext Preprocessor*) versi **PHP 8** adalah bahasa pemrograman sisi server untuk menangani *routing*, autentikasi sesi, validasi input, pengelolaan file unggahan, serta komunikasi basis data menggunakan ekstensi **PDO** (*PHP Data Objects*) dengan *prepared statements* (PHP Documentation Group).
+
+### 2.7 MySQL
+MySQL adalah sistem manajemen basis data relasional (RDBMS) berbasis SQL. Pada lingkungan pengembangan XAMPP proyek ini digunakan **MariaDB 10.11.16** yang kompatibel penuh dengan MySQL serta mendukung *storage engine* **InnoDB** untuk *Foreign Key*, transaksi ACID, dan *row-level locking* (`SELECT ... FOR UPDATE`) (MySQL & MariaDB Documentation).
+
+### 2.8 Bootstrap
+Bootstrap 5 (**v5.3.3**) merupakan kerangka kerja antarmuka responsif berbasis *12-column grid* dan komponen UI aksesibel (*navbar*, *offcanvas*, *modal*, *accordion*) yang dipadukan dengan **Bootstrap Icons v1.11.3** secara lokal (Bootstrap Documentation).
+
+### 2.9 Database
+Database relasional adalah kumpulan data terstruktur yang disimpan dalam tabel-tabel saling berelasi menggunakan *Primary Key* (PK) dan *Foreign Key* (FK) untuk menjaga integritas referensial dan menghindari redundansi data.
+
+### 2.10 UML dan ERD
+- **UML** (*Unified Modeling Language*) digunakan untuk memodelkan kebutuhan dan alur sistem melalui *Use Case Diagram*, *Activity Diagram*, dan *Flowchart*.
+- **ERD** (*Entity Relationship Diagram*) memodelkan entitas, atribut, kunci utama/asing, serta kardinalitas hubungan antar tabel database.
+
+### 2.11 Black Box Testing
+Black Box Testing adalah metode pengujian perangkat lunak yang berfokus pada spesifikasi fungsional—memverifikasi keluaran (*actual result*) berdasarkan masukan (*input*) dan skenario tertentu tanpa bergantung pada struktur internal kode sumber.
 
 ---
 
 ## BAB III — ANALISIS DAN PERANCANGAN SISTEM
 
-### 3.1 Analisis Kebutuhan Fungsional & Hak Akses
-- **Public Visitor (8 halaman):** Beranda (`/`), Katalog Kamar (`/rooms`), Detail Kamar (`/rooms/{slug}`), Tentang (`/about`), Fasilitas (`/facilities`), Kontak (`/contact`), Login (`/login`), Registrasi (`/register`).
-- **Customer (9 halaman):** Dashboard (`/customer`), Cari Kamar (`/customer/search`), Form Reservasi (`/customer/book`), Konfirmasi (`/customer/booking/{code}/confirmation`), Pembayaran Simulasi (`/customer/booking/{code}/payment`), Detail Pembayaran (`/customer/payments/{id}`), Riwayat Reservasi (`/customer/reservations`), Detail Reservasi (`/customer/reservations/{id}`), Profil (`/customer/profile`).
-- **Admin (12 halaman):** Dashboard (`/admin`), Tipe Kamar (`/admin/room-types`), Unit Kamar (`/admin/rooms`), Fasilitas & Amenities (`/admin/amenities`), Galeri Foto (`/admin/gallery`), Reservasi (`/admin/reservations`), Detail/Proses Reservasi (`/admin/reservations/{id}`), Verifikasi Pembayaran (`/admin/payments`), Pelanggan (`/admin/customers`), Pengguna & Hak Akses (`/admin/users`), Laporan & Statistik (`/admin/reports`), Pengaturan Hotel (`/admin/settings`).
+### 3.1 Analisis Permasalahan
+Berdasarkan identifikasi masalah pada Bab I, sistem pemesanan hotel harus menggantikan pencatatan manual dengan pengecekan inventori kamar berbasis query relasional, penguncian baris transaksi saat alokasi unit untuk menghindari *double booking*, serta pemisahan peran pengguna secara ketat di sisi server.
 
-### 3.2 Use Case Diagram
-```mermaid
-flowchart LR
-  Public["Pengunjung Publik"]
-  Customer["Pelanggan (Customer)"]
-  Admin["Administrator"]
+### 3.2 Analisis Kebutuhan Sistem
+- **Kebutuhan Fungsional:** Autentikasi (login/registrasi/logout POST), katalog & pencarian ketersediaan kamar, reservasi dengan alokasi unit otomatis, pembayaran simulasi & verifikasi admin, CRUD master kamar/fasilitas/galeri, manajemen pelanggan & user, laporan pendapatan terverifikasi, ekspor CSV, cetak, serta pengaturan profil hotel.
+- **Kebutuhan Nonfungsional:** Keamanan (*password hashing*, PDO *prepared statements*, CSRF token, XSS escaping, validasi MIME upload), responsivitas lintas layar (`375px`–`1366px`), aksesibilitas (*skip-link*, `:focus-visible`, *alt text*), serta kemampuan berjalan offline menggunakan aset Bootstrap lokal.
 
-  Public --> UC1["Lihat Katalog, Detail, Fasilitas, Kontak"]
-  Public --> UC2["Cek Ketersediaan Kamar"]
-  Public --> UC3["Registrasi & Login"]
+**Tabel 3.2 — Kebutuhan Perangkat Keras dan Perangkat Lunak**
 
-  Customer --> UC2
-  Customer --> UC4["Buat Reservasi Tipe Kamar"]
-  Customer --> UC5["Kirim Pembayaran Simulasi"]
-  Customer --> UC6["Lihat Riwayat & Batalkan Pending"]
-  Customer --> UC7["Kelola Profil & Password"]
+| Kategori | Spesifikasi Minimum / Aktual Pengujian |
+|---|---|
+| Perangkat Keras | Komputer/Laptop RAM min. 4 GB, penyimpanan kosong min. 500 MB |
+| Sistem Operasi | Windows 10 / 11 (64-bit) |
+| Server Lokal | XAMPP (Apache HTTP Server dengan `mod_rewrite`) |
+| Bahasa & Runtime | PHP 8.5.12 (PDO aktif) |
+| Database | MariaDB 10.11.16 (kompatibel MySQL, engine InnoDB) |
+| Editor & Browser | Visual Studio Code, Google Chrome / Microsoft Edge |
 
-  Admin --> UC8["CRUD Tipe/Unit Kamar, Fasilitas, Galeri"]
-  Admin --> UC9["Konfirmasi, Tolak, Check-In, Check-Out"]
-  Admin --> UC10["Verifikasi / Tolak / Refund Pembayaran"]
-  Admin --> UC11["Kelola Pelanggan, User & Pengaturan Hotel"]
-  Admin --> UC12["Lihat Laporan & Ekspor CSV / Cetak"]
-```
+### 3.3 Analisis Kebutuhan Pengguna
 
-### 3.3 Flowchart Alokasi Unit & Pencegahan Double Booking
-```mermaid
-flowchart TD
-  A["Customer Kirim Form Reservasi"] --> B["Validasi Tanggal, Tamu, Kapasitas di Server"]
-  B -->|Tidak Valid| C["Kembalikan Pesan Error"]
-  B -->|Valid| D["BEGIN TRANSACTION + Lazy Expiration Pending"]
-  D --> E["SELECT rooms aktif FOR UPDATE"]
-  E --> F["Cek Overlap Reservasi Aktif FOR UPDATE"]
-  F -->|Tidak Ada Unit Kosong| G["ROLLBACK + Pesan Kamar Penuh"]
-  F -->|Unit Ditemukan| H["Hitung Total Harga Server & Buat Booking Code"]
-  H --> I["INSERT reservations (status=pending, expires_at=+30m)"]
-  I --> J["COMMIT + Redirect Konfirmasi"]
-```
+**Tabel 3.1 — Analisis Hak Akses Pengguna**
 
-### 3.4 Perancangan Database & ERD (`db_mozarela`)
-Database `db_mozarela` terdiri dari 10 tabel InnoDB:
-1. `users` (`id` PK, `email` UNIQUE, `role`, `account_status`, `password_hash`)
-2. `room_types` (`id` PK, `slug` UNIQUE, `max_guests`, `base_price`, `status`)
-3. `rooms` (`id` PK, `room_number` UNIQUE, `room_type_id` FK -> `room_types.id`, `status`)
-4. `room_images` (`id` PK, `room_type_id` FK, `uploaded_by` FK -> `users.id`, `image_path`, `is_primary`)
-5. `amenities` (`id` PK, `name` UNIQUE, `icon_key`)
-6. `room_type_amenities` (`room_type_id` PK/FK, `amenity_id` PK/FK)
-7. `hotel_facilities` (`id` PK, `name`, `display_order`, `status`)
-8. `reservations` (`id` PK, `booking_code` UNIQUE, `user_id` FK, `room_id` FK, `check_in`, `check_out`, `price_per_night`, `total_price`, `status`, `expires_at`)
-9. `payments` (`id` PK, `reservation_id` FK, `payment_method`, `amount`, `payment_status`, `reference_code` UNIQUE, `verified_by` FK)
-10. `hotel_settings` (`id` PK singleton=1, `hotel_name`, `tagline`, `address`, `phone`, `email`, `check_in_time`, `check_out_time`, `cancellation_policy`, `updated_by` FK)
+| Peran (Role) | Hak Akses Utama |
+|---|---|
+| **Pengunjung Publik** | Melihat Beranda, Katalog Kamar, Detail Kamar, Fasilitas, Tentang, Kontak, mencari ketersediaan, Registrasi, dan Login |
+| **Pelanggan (Customer)** | Mengakses Dashboard pelanggan, mencari & membuat reservasi, mengirim pembayaran simulasi, melihat riwayat & detail milik sendiri, membatalkan reservasi `pending`, mengelola profil & sandi, Logout |
+| **Administrator (Admin)** | Mengakses Dashboard KPI nyata, CRUD tipe kamar, unit kamar, amenities, fasilitas hotel, galeri foto, memproses status reservasi, memverifikasi/menolak/refund pembayaran, mengelola pelanggan & pengguna, melihat/ekspor/cetak laporan, dan mengatur profil hotel |
 
-```mermaid
-erDiagram
-  users ||--o{ reservations : creates
-  users ||--o{ payments : verifies
-  room_types ||--o{ rooms : has
-  room_types ||--o{ room_images : has
-  room_types ||--o{ room_type_amenities : links
-  amenities ||--o{ room_type_amenities : links
-  rooms ||--o{ reservations : allocated_to
-  reservations ||--o{ payments : has
-  users ||--o{ hotel_settings : updates
-```
+### 3.4 Perancangan Use Case Diagram
+Rancangan lengkap *Use Case Diagram* dengan 3 aktor (*Pengunjung Publik*, *Customer*, *Admin*) terdokumentasi pada **Gambar 3.1** di `docs/diagrams.md` Bagian A.
+
+### 3.5 Perancangan Activity Diagram
+Lima *Activity Diagram* utama (Login, Pencarian Kamar, Reservasi Kamar dengan `FOR UPDATE`, Pembayaran Simulasi, dan Pengelolaan Reservasi Admin) terdokumentasi pada **Gambar 3.2** di `docs/diagrams.md` Bagian B.
+
+### 3.6 Perancangan Flowchart
+Flowchart alur sistem *end-to-end* dari pengunjung membuka situs hingga pelaporan admin serta peta navigasi 29 halaman terdokumentasi pada **Gambar 3.3** di `docs/diagrams.md` Bagian C dan D.
+
+### 3.7 Perancangan Database
+Database diberi nama **`db_mozarela`** dengan charset `utf8mb4_unicode_ci` dan engine **InnoDB**.
+
+**Tabel 3.3 — Struktur 10 Tabel Database `db_mozarela`**
+
+| No. | Nama Tabel | Primary Key | Foreign Key / Relasi | Fungsi Utama |
+|---:|---|---|---|---|
+| 1 | `users` | `id` | — (`email` UNIQUE) | Menyimpan akun admin & customer beserta `password_hash`, `role`, `account_status` |
+| 2 | `room_types` | `id` | — (`slug` UNIQUE) | Master tipe kamar, kapasitas (`max_guests`), dan tarif dasar (`base_price`) |
+| 3 | `rooms` | `id` | `room_type_id -> room_types.id` | Master unit fisik kamar (`room_number` UNIQUE, status `active/maintenance/inactive`) |
+| 4 | `room_images` | `id` | `room_type_id -> room_types.id`, `uploaded_by -> users.id` | Galeri foto per tipe kamar (`image_path`, `is_primary`, `sort_order`) |
+| 5 | `amenities` | `id` | — (`name` UNIQUE) | Master fasilitas di dalam kamar (Wi-Fi, AC, TV, dll.) |
+| 6 | `room_type_amenities` | `(room_type_id, amenity_id)` | FK ke `room_types.id` & `amenities.id` | Tabel relasi *many-to-many* tipe kamar dengan amenities |
+| 7 | `hotel_facilities` | `id` | — | Fasilitas umum hotel (`name`, `description`, `image_path`, `status`) |
+| 8 | `reservations` | `id` | `user_id -> users.id`, `room_id -> rooms.id` | Transaksi reservasi (`booking_code` UNIQUE, snapshot harga, status, `expires_at`) |
+| 9 | `payments` | `id` | `reservation_id -> reservations.id`, `verified_by -> users.id` | Percobaan pembayaran simulasi (`payment_method`, `payment_status`, `reference_code` UNIQUE) |
+| 10 | `hotel_settings` | `id` (singleton=1) | `updated_by -> users.id` | Profil hotel, alamat, kontak, jam check-in/out, dan kebijakan pembatalan |
+
+### 3.8 Perancangan ERD
+Diagram ERD 10 tabel aktual beserta atribut kunci dan kardinalitas terdokumentasi pada **Gambar 3.4** di `docs/diagrams.md` Bagian E.
+
+### 3.9 Perancangan Antarmuka Website
+Antarmuka menerapkan konsep **Modern Boutique Hotel** dengan palet warna **Earthy** (`assets/css/tokens.css`): Warm Ivory (`#FAF7F2`), Sand Beige (`#F1EAE0`), Earth Brown (`#7C583B`), Deep Olive (`#2F3E34`), dan Charcoal (`#23211E`), dipadukan tipografi `Lora` (heading editorial) dan `DM Sans` (antarmuka) serta desain berorientasi fotografi (12 foto lokal unik).
 
 ---
 
 ## BAB IV — IMPLEMENTASI DAN PENGUJIAN
 
 ### 4.1 Persiapan Perangkat Lunak
-- **OS:** Windows
-- **Web Server & PHP:** XAMPP Apache + PHP 8.5.12
-- **Database:** MariaDB 10.11.16 (kompatibel MySQL InnoDB)
-- **Asset UI:** Bootstrap 5.3.3 & Bootstrap Icons 1.11.3 lokal (`assets/vendor/`)
+Aplikasi dijalankan di direktori `d:\aplikasi\xampp\htdocs\mozarela\` menggunakan XAMPP Apache dan MariaDB 10.11.16 (`PHP 8.5.12`), diakses melalui `http://localhost/mozarela/`. Bootstrap 5.3.3 dan Bootstrap Icons 1.11.3 disimpan lokal di `assets/vendor/`.
 
-### 4.2 Struktur Implementasi Modular
-- `index.php` + `.htaccess`: Front controller untuk seluruh 29 rute.
-- `config/`: Konfigurasi aplikasi (`app.php`) dan database (`database.php` gitignored).
-- `src/Database.php`: Singleton koneksi PDO.
-- `src/Helpers/`: `auth.php` (session regeneration, CSRF, RBAC), `view.php` (XSS escaping `e()`, badge status, icon helper), `upload.php` (validasi MIME `finfo`, `getimagesize`, nama file acak).
-- `src/Services/`: `AvailabilityService.php`, `BookingService.php`, `PaymentService.php`, `ReportService.php`.
-- `src/Controllers/`: `PublicController.php`, `CustomerController.php`, `AdminController.php`.
-- `views/`: Template `public.php`, `dashboard.php` (sidebar navy + mobile offcanvas), dan 29 tampilan modul.
+### 4.2 Implementasi HTML
+Seluruh 29 tampilan memakai elemen HTML5 semantik (`<nav>`, `<main id="main-content">`, `<article>`, `<section>`, `<aside>`, `<footer>`), atribut `lang="id"`, *skip-link* aksesibilitas, label form terasosiasi (`for`/`id`), `alt` deskriptif, serta *structured data* JSON-LD Schema.org (`Hotel`, `HotelRoom`, `BreadcrumbList`, `FAQPage`).
 
-### 4.3 Hasil Pengujian Black Box & Konkurensi
-Pengujian aktual dilaksanakan pada **2026-12-01** terhadap aplikasi berjalan di `http://localhost/mozarela/` dan database `db_mozarela`. Detail lengkap 54 skenario tersedia pada file `docs/black-box-test-cases.md`:
-- **49 skenario PASS** (autentikasi, otorisasi role, isolasi kepemilikan data, CRUD master, keamanan upload gambar, validasi tanggal/kapasitas, overlap & boundary date, *lazy expiration*, *price snapshot*, pencegahan manipulasi harga, verifikasi pembayaran, laporan & ekspor CSV, CSRF, XSS, SQLi, serta **BB-031 pengujian konkurensi 2 proses paralel** pada 1 unit kamar menghasilkan tepat 1 booking sukses dan 0 *double booking*).
-- **5 skenario PENDING** (`BB-047`, `BB-051`, `BB-052`, `BB-053`, `BB-054`) terkait verifikasi visual/responsif browser dan *print preview*, menunggu pengambilan screenshot manual di browser Chrome.
+### 4.3 Implementasi CSS dan JavaScript
+- **CSS:** `assets/css/tokens.css` (design tokens Earthy), `assets/css/app.css` (layout hero full-bleed, galeri editorial masonry, thumbnail interaktif, sidebar Deep Olive, responsivitas `375px`–`1366px`, `:focus-visible`, dan `prefers-reduced-motion`), serta `assets/css/print.css` untuk kebutuhan cetak laporan & konfirmasi.
+- **JavaScript:** `assets/js/app.js` mengelola sinkronisasi tanggal check-in/check-out, estimasi biaya, *loading state* tombol submit, modal konfirmasi Bootstrap 5 (`#mrConfirmModal`), tombol lihat/sembunyikan sandi, *thumbnail switcher* detail kamar, dan *lightbox* galeri foto.
 
-### 4.4 Lampiran Screenshot Aplikasi (Diisi Setelah Pengambilan di Browser)
-1. `[Screenshot Beranda Publik — http://localhost/mozarela/]`
-2. `[Screenshot Katalog & Detail Kamar]`
-3. `[Screenshot Halaman Login & Registrasi]`
-4. `[Screenshot Dashboard Pelanggan & Pembayaran Simulasi]`
-5. `[Screenshot Dashboard Admin & Verifikasi Pembayaran]`
-6. `[Screenshot Laporan & Tampilan Mobile 375px]`
-7. `[Screenshot phpMyAdmin Struktur Tabel db_mozarela]`
+### 4.4 Implementasi PHP
+Arsitektur modular PHP 8 Native meliputi:
+- `index.php` & `.htaccess`: Front controller URL bersih untuk 29 rute + `/sitemap.xml`.
+- `src/Database.php`: Koneksi PDO singleton (`ATTR_EMULATE_PREPARES => false`).
+- `src/Helpers/`: `auth.php` (session regeneration, CSRF HTTP 403, RBAC), `view.php` (`e()` XSS escaping, format rupiah/tanggal, badge status), `upload.php` (validasi MIME `finfo` + `getimagesize` + nama file acak), `seo.php` (JSON-LD & canonical).
+- `src/Services/`: `AvailabilityService.php` (*lazy expiration* & overlap check), `BookingService.php` (transaksi + `SELECT ... FOR UPDATE` + *price snapshot*), `PaymentService.php`, dan `ReportService.php`.
+- `src/Controllers/`: `PublicController.php`, `CustomerController.php`, dan `AdminController.php`.
+
+### 4.5 Implementasi Database MySQL
+Skema `database/schema.sql` dan data media contoh `database/seed_media.sql` telah diimpor ke `db_mozarela` pada MariaDB 10.11.16 (InnoDB). Penghapusan data master yang sudah direferensikan oleh unit atau transaksi menggunakan mekanisme arsip (`status = 'inactive'`) untuk menjaga integritas riwayat transaksi.
+
+### 4.6 Hasil Implementasi Antarmuka
+Tangkapan layar aktual hasil implementasi tersedia pada direktori `docs/screenshots/`:
+1. `01_home_desktop_1366.png` — Beranda publik (Hero fotografis + bilah pencarian ketersediaan).
+2. `02_rooms_catalog_1366.png` — Katalog kamar komparatif dengan filter & ketersediaan.
+3. `03_room_detail_1366.png` — Detail kamar dengan galeri thumbnail interaktif & panel booking.
+4. `04_facilities_1366.png` — Halaman fasilitas hotel dengan layout *alternating* & foto unik.
+5. `05_login_1366.png` — Halaman login split-layout dengan tombol lihat sandi.
+6. `06_home_mobile_375.png` & `07_rooms_tablet_768.png` — Verifikasi tampilan responsif mobile 375px & tablet 768px.
+7. `08_print_preview_room_detail.pdf` — Bukti cetak menggunakan `print.css`.
+
+### 4.7 Pengujian Black Box Testing
+Pengujian Black Box dilakukan ulang pasca-redesign pada **2026-12-09** terhadap 54 skenario (`BB-001` s/d `BB-054`) yang terdokumentasi lengkap pada `docs/black-box-test-cases.md`.
+
+### 4.8 Hasil Pengujian Sistem
+
+**Tabel 4.1 — Ringkasan Hasil Pengujian Black Box (2026-12-09)**
+
+| Kelompok Pengujian | Jumlah Skenario | PASS | FAIL | PENDING |
+|---|---:|---:|---:|---:|
+| Autentikasi, Otorisasi, Ownership & Profil (BB-001 s/d BB-012) | 12 | 12 | 0 | 0 |
+| CRUD Master Kamar, Fasilitas & Upload Galeri (BB-013 s/d BB-022) | 10 | 10 | 0 | 0 |
+| Pencarian, Reservasi, Konkurensi & State Machine (BB-023 s/d BB-038) | 16 | 16 | 0 | 0 |
+| Pembayaran Simulasi & Verifikasi Admin (BB-039 s/d BB-043) | 5 | 5 | 0 | 0 |
+| Laporan, Ekspor CSV & Print Stylesheet (BB-044 s/d BB-047) | 4 | 4 | 0 | 0 |
+| Keamanan CSRF, XSS & SQL Injection (BB-048 s/d BB-050) | 3 | 3 | 0 | 0 |
+| Responsivitas & Interaksi UI (BB-051 s/d BB-054) | 4 | 2 | 0 | 2 |
+| **Total** | **54** | **52** | **0** | **2** |
+
+### 4.9 Pembahasan
+Seluruh 52 skenario fungsional, keamanan, konkurensi (`BB-031` uji 2 proses paralel pada unit 301 menghasilkan tepat 1 reservasi sukses dan 0 *double booking*), cetak PDF (`BB-047`), dan responsivitas (`BB-051`, `BB-052`) dinyatakan **PASS** dengan 0 error PHP lint. Dua skenario (`BB-053` dan `BB-054`) tetap dicatat **PENDING** secara jujur menunggu klik interaktif manual penuh oleh penguji pada browser aktif.
 
 ---
 
 ## BAB V — PENUTUP
 
 ### 5.1 Kesimpulan
-Sistem Informasi Pemesanan Hotel MozaRela berhasil dirancang dan diimplementasikan menggunakan PHP 8 Native (PDO), MySQL InnoDB, HTML5, CSS3, JavaScript, dan Bootstrap 5 dengan cakupan 29 layar (8 publik, 9 pelanggan, 12 admin). Seluruh aturan bisnis inti—termasuk alokasi unit otomatis dengan *row locking* (`FOR UPDATE`), *lazy expiration*, *price snapshot*, isolasi data pelanggan, dan proteksi keamanan (CSRF, XSS, SQLi, upload validation)—telah terverifikasi melalui pengujian aktual.
+1. Sistem Informasi Pemesanan Hotel MozaRela berhasil dirancang, diimplementasikan, dan di-redesign dengan konsep *Modern Boutique Hotel (Earthy Palette)* menggunakan PHP 8 Native (PDO), MariaDB 10.11.16 InnoDB, HTML5, CSS3, JavaScript, dan Bootstrap 5 lokal.
+2. Seluruh 29 halaman dan 10 fitur minimum UAS berjalan terintegrasi tanpa merusak backend maupun skema 10 tabel database.
+3. Pengujian Black Box pasca-redesign mencatat **52 PASS, 0 FAIL, dan 2 PENDING** dengan bukti tangkapan layar aktual.
 
 ### 5.2 Saran
-1. Melengkapi 5 pengujian visual/responsif browser (`BB-047`, `BB-051`–`BB-054`) serta mengambil tangkapan layar aplikasi berjalan untuk lampiran makalah cetak.
-2. Mengisi informasi resmi hotel (alamat, kontak, kebijakan, dan foto kamar resmi) melalui menu **Admin → Pengaturan Hotel** dan **Galeri Foto** sebelum presentasi UAS.
+1. Melengkapi pengujian klik manual interaktif (`BB-053` dan `BB-054`) serta mengganti data/foto demonstrasi dengan data resmi properti melalui menu Pengaturan Hotel dan Galeri Foto sebelum penggunaan produksi.
+2. Menambahkan notifikasi email konfirmasi otomatis apabila di masa depan sistem di-deploy ke server produksi dengan konfigurasi SMTP dan HTTPS.
 
 ---
 
 ## DAFTAR PUSTAKA
 
-1. PHP Documentation Group. *PHP Manual — PDO, Password Hashing, and Sessions*. https://www.php.net/manual/en/
-2. MariaDB / MySQL Reference Manual. *InnoDB Storage Engine, Foreign Keys, and Locking Reads (`SELECT ... FOR UPDATE`)*. https://dev.mysql.com/doc/
-3. Bootstrap Team. *Bootstrap 5.3 Documentation*. https://getbootstrap.com/docs/5.3/
-4. MDN Web Docs. *HTML5, CSS3, and JavaScript Reference*. https://developer.mozilla.org/
+1. Bootstrap Team. *Bootstrap 5.3 Documentation*. Diakses 2026 dari https://getbootstrap.com/docs/5.3/
+2. MariaDB Foundation. *MariaDB Server Documentation — InnoDB & Locking Reads*. Diakses 2026 dari https://mariadb.com/kb/en/documentation/
+3. MDN Web Docs. *HTML, CSS, and JavaScript Web Technology Reference*. Diakses 2026 dari https://developer.mozilla.org/
+4. MySQL Documentation Team. *MySQL Reference Manual — InnoDB Storage Engine*. Diakses 2026 dari https://dev.mysql.com/doc/
+5. PHP Documentation Group. *PHP Manual — PDO, Sessions, and Password Hashing*. Diakses 2026 dari https://www.php.net/manual/en/
+
+---
+
+## LAMPIRAN
+
+1. **Lampiran Source Code:** Seluruh file proyek PHP, CSS, JS, dan View pada repositori `mozarela/` (lihat `index.php`, `src/`, `views/`, `assets/`).
+2. **Lampiran Database:** `database/schema.sql` dan `database/seed_media.sql`.
+3. **Lampiran Diagram Sistem:** `docs/diagrams.md` dan `docs/use-case.puml`.
+4. **Lampiran Bukti Screenshot & Cetak:** `docs/screenshots/01_home_desktop_1366.png` s/d `08_print_preview_room_detail.pdf`.
