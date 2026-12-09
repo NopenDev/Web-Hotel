@@ -1,0 +1,11 @@
+Options -Indexes
+RewriteEngine On
+RewriteBase /mozarela/
+
+# Block direct web access to internal directories
+RewriteRule ^(config|src|views|database)/ - [F,L]
+
+# Route all non-file/non-directory requests to index.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [QSA,L]

@@ -1,0 +1,8 @@
+config/database.php
+assets/img/uploads/*
+!assets/img/uploads/.gitkeep
+!assets/img/uploads/room_*.jpg
+!assets/img/uploads/fac_*.jpg
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /customer
+Disallow: /login
+Disallow: /register
+Disallow: /config/
+Disallow: /src/
+Disallow: /views/
+Disallow: /database/
+
+Sitemap: http://localhost/mozarela/sitemap.xml

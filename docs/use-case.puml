@@ -1,0 +1,39 @@
+@startuml
+left to right direction
+actor Pengunjung
+actor Pelanggan
+actor Administrator
+rectangle "MozaRela Hotel System" {
+  usecase "Lihat informasi hotel" as UC1
+  usecase "Lihat kamar dan fasilitas" as UC2
+  usecase "Cari ketersediaan kamar" as UC3
+  usecase "Registrasi / Login" as UC4
+  usecase "Buat reservasi" as UC5
+  usecase "Kelola reservasi sendiri" as UC6
+  usecase "Pembayaran simulasi" as UC7
+  usecase "Kelola tipe dan unit kamar" as UC8
+  usecase "Kelola fasilitas dan galeri" as UC9
+  usecase "Kelola pelanggan dan pengguna" as UC10
+  usecase "Proses reservasi" as UC11
+  usecase "Verifikasi pembayaran" as UC12
+  usecase "Laporan dan statistik" as UC13
+  usecase "Pengaturan profil hotel" as UC14
+}
+Pengunjung --> UC1
+Pengunjung --> UC2
+Pengunjung --> UC3
+Pengunjung --> UC4
+Pelanggan --> UC1
+Pelanggan --> UC2
+Pelanggan --> UC3
+Pelanggan --> UC5
+Pelanggan --> UC6
+Pelanggan --> UC7
+Administrator --> UC8
+Administrator --> UC9
+Administrator --> UC10
+Administrator --> UC11
+Administrator --> UC12
+Administrator --> UC13
+Administrator --> UC14
+@enduml

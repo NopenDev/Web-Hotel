@@ -1,0 +1,26 @@
+@media print {
+  .mr-sidebar,
+  .mr-topbar,
+  .mr-navbar,
+  .mr-footer,
+  .no-print,
+  .btn,
+  form.no-print {
+    display: none !important;
+  }
+  body, .mr-dash-main, .mr-dash-content {
+    background: #fff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .mr-card, .mr-kpi-card {
+    box-shadow: none !important;
+    border: 1px solid #ccc !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+}
+.print-only {
+  display: none;
+}

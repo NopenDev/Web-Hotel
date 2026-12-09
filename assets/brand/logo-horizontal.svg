@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 112" role="img" aria-labelledby="title desc">
+<title id="title">MozaRela Hotel</title><desc id="desc">Simbol geometris berwarna muted gold dan tulisan MozaRela.</desc>
+<g fill="none" stroke="#C59A52" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M19 91V47L56 15l37 32v44M34 91V54l22-19 22 19v37M47 91V63l9-8 9 8v28"/>
+<path d="M13 91h86"/>
+</g>
+<text x="120" y="61" fill="#172B45" font-family="Georgia,serif" font-size="49" letter-spacing="-1">MozaRela</text>
+<text x="124" y="91" fill="#637083" font-family="Arial,sans-serif" font-size="13" letter-spacing="5">HOTEL &amp; RESORT</text>
+</svg>
