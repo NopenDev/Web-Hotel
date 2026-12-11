@@ -13,8 +13,10 @@ require_once __DIR__ . '/src/Services/AvailabilityService.php';
 require_once __DIR__ . '/src/Services/BookingService.php';
 require_once __DIR__ . '/src/Services/PaymentService.php';
 require_once __DIR__ . '/src/Services/ReportService.php';
+require_once __DIR__ . '/src/Services/WorkerService.php';
 require_once __DIR__ . '/src/Controllers/PublicController.php';
 require_once __DIR__ . '/src/Controllers/CustomerController.php';
+require_once __DIR__ . '/src/Controllers/WorkerController.php';
 require_once __DIR__ . '/src/Controllers/AdminController.php';
 
 start_secure_session();
@@ -97,7 +99,29 @@ try {
     } elseif ($route === '/customer/profile' && $method === 'POST') {
         CustomerController::profileSubmit($pdo);
 
-    // --- ADMIN ROUTES (Screens 18-29) ---
+    // --- WORKER / STAF HOTEL ROUTES ---
+    } elseif ($route === '/worker' && $method === 'GET') {
+        WorkerController::dashboard($pdo);
+    } elseif ($route === '/worker/arrivals' && $method === 'GET') {
+        WorkerController::arrivals($pdo);
+    } elseif (preg_match('#^/worker/arrivals/(\d+)/check-in$#', $route, $m) && $method === 'POST') {
+        WorkerController::processCheckIn($pdo, (int)$m[1]);
+    } elseif ($route === '/worker/departures' && $method === 'GET') {
+        WorkerController::departures($pdo);
+    } elseif (preg_match('#^/worker/departures/(\d+)/check-out$#', $route, $m) && $method === 'POST') {
+        WorkerController::processCheckOut($pdo, (int)$m[1]);
+    } elseif ($route === '/worker/rooms' && $method === 'GET') {
+        WorkerController::rooms($pdo);
+    } elseif ($route === '/worker/rooms/status' && $method === 'POST') {
+        WorkerController::updateRoomStatus($pdo);
+    } elseif ($route === '/worker/issues' && $method === 'POST') {
+        WorkerController::createIssue($pdo);
+    } elseif ($route === '/worker/profile' && $method === 'GET') {
+        WorkerController::profileForm();
+    } elseif ($route === '/worker/profile' && $method === 'POST') {
+        WorkerController::profileSubmit($pdo);
+
+    // --- ADMIN ROUTES (Screens 18-29 + Workers) ---
     } elseif ($route === '/admin' && $method === 'GET') {
         AdminController::dashboard($pdo);
     } elseif ($route === '/admin/room-types' && $method === 'GET') {
@@ -130,6 +154,10 @@ try {
         AdminController::customers($pdo);
     } elseif ($route === '/admin/customers' && $method === 'POST') {
         AdminController::customersSubmit($pdo);
+    } elseif ($route === '/admin/workers' && $method === 'GET') {
+        AdminController::workers($pdo);
+    } elseif ($route === '/admin/workers' && $method === 'POST') {
+        AdminController::workersSubmit($pdo);
     } elseif ($route === '/admin/users' && $method === 'GET') {
         AdminController::users($pdo);
     } elseif ($route === '/admin/users' && $method === 'POST') {

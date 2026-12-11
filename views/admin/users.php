@@ -20,7 +20,8 @@
         <div class="mb-3">
           <label class="form-label small fw-semibold" for="u_role">Peran (Role)</label>
           <select id="u_role" name="role" class="form-select">
-            <option value="customer">Customer</option>
+            <option value="customer">Customer / Pelanggan</option>
+            <option value="worker">Worker / Staf Hotel</option>
             <option value="admin">Admin</option>
           </select>
         </div>
@@ -55,16 +56,21 @@
                   <div class="fw-semibold"><?= e($u['full_name']) ?> <?= $isSelf ? '<span class="badge bg-secondary ms-1">Anda</span>' : '' ?></div>
                   <div class="small text-muted"><?= e($u['email']) ?></div>
                 </td>
-                <td><span class="badge-mr <?= $u['role'] === 'admin' ? 'badge-mr-navy' : 'badge-mr-info' ?>"><?= strtoupper(e($u['role'])) ?></span></td>
+                <td><span class="badge-mr <?= $u['role'] === 'admin' ? 'badge-mr-navy' : ($u['role'] === 'worker' ? 'badge-mr-warning' : 'badge-mr-info') ?>"><?= e(role_label((string)$u['role'])) ?></span></td>
                 <td><?= room_status_badge($u['account_status']) ?></td>
                 <td class="small"><?= format_datetime_id($u['last_login_at']) ?></td>
                 <td class="text-end text-nowrap">
                   <?php if (!$isSelf): ?>
-                    <form method="post" action="<?= url('/admin/users') ?>" class="d-inline">
+                    <form method="post" action="<?= url('/admin/users') ?>" class="d-inline-flex align-items-center gap-1">
                       <?= csrf_field() ?>
-                      <input type="hidden" name="action" value="toggle_role">
+                      <input type="hidden" name="action" value="set_role">
                       <input type="hidden" name="id" value="<?= (int)$u['id'] ?>">
-                      <button type="submit" class="btn btn-mr-outline btn-sm">Ubah Role</button>
+                      <select name="role" class="form-select form-select-sm" style="width:auto;" aria-label="Pilih role">
+                        <option value="customer" <?= $u['role'] === 'customer' ? 'selected' : '' ?>>Customer</option>
+                        <option value="worker" <?= $u['role'] === 'worker' ? 'selected' : '' ?>>Worker</option>
+                        <option value="admin" <?= $u['role'] === 'admin' ? 'selected' : '' ?>>Admin</option>
+                      </select>
+                      <button type="submit" class="btn btn-mr-outline btn-sm">Set</button>
                     </form>
                     <form method="post" action="<?= url('/admin/users') ?>" class="d-inline">
                       <?= csrf_field() ?>

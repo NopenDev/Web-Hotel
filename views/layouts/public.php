@@ -81,9 +81,9 @@ $jsonLdBlocks = $jsonLdBlocks ?? [];
         </ul>
         <div class="d-flex flex-wrap align-items-center gap-2">
           <?php if ($currentUser): ?>
-            <?php $dashUrl = $currentUser['role'] === 'admin' ? url('/admin') : url('/customer'); ?>
+            <?php $dashUrl = url(role_dashboard_path((string)$currentUser['role'])); ?>
             <a href="<?= $dashUrl ?>" class="btn btn-mr-outline btn-sm">
-              <?= bi_icon('user', 'me-1') ?><?= e($currentUser['full_name']) ?>
+              <?= bi_icon('user', 'me-1') ?><?= e($currentUser['full_name']) ?> (<?= e(role_label((string)$currentUser['role'])) ?>)
             </a>
             <?php if ($currentUser['role'] === 'customer'): ?>
               <a href="<?= url('/customer/search') ?>" class="btn btn-mr-gold btn-sm">Reservasi</a>

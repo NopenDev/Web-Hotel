@@ -197,7 +197,7 @@ class PublicController
     public static function loginForm(): void
     {
         if ($u = current_user()) {
-            redirect($u['role'] === 'admin' ? '/admin' : '/customer');
+            redirect(role_dashboard_path((string)$u['role']));
         }
         render_view('public/login', [
             'pageTitle'  => 'Masuk — ' . get_hotel_settings()['hotel_name'],
@@ -269,13 +269,13 @@ class PublicController
             header('Location: ' . $intended);
             exit;
         }
-        redirect($user['role'] === 'admin' ? '/admin' : '/customer');
+        redirect(role_dashboard_path((string)$user['role']));
     }
 
     public static function registerForm(): void
     {
         if ($u = current_user()) {
-            redirect($u['role'] === 'admin' ? '/admin' : '/customer');
+            redirect(role_dashboard_path((string)$u['role']));
         }
         render_view('public/register', [
             'pageTitle'  => 'Registrasi Pelanggan — ' . get_hotel_settings()['hotel_name'],

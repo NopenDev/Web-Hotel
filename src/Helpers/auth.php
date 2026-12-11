@@ -127,10 +127,35 @@ function require_login(): array
     return $user;
 }
 
+function role_dashboard_path(string $role): string
+{
+    return match ($role) {
+        'admin'    => '/admin',
+        'worker'   => '/worker',
+        'customer' => '/customer',
+        default    => '/',
+    };
+}
+
+function role_label(string $role): string
+{
+    return match ($role) {
+        'admin'    => 'Admin',
+        'worker'   => 'Worker / Staf Hotel',
+        'customer' => 'Customer / Pelanggan',
+        default    => 'Pengunjung',
+    };
+}
+
 function require_role(string $role): array
 {
+    return require_roles([$role]);
+}
+
+function require_roles(array $allowedRoles): array
+{
     $user = require_login();
-    if ($user['role'] !== $role) {
+    if (!in_array($user['role'], $allowedRoles, true)) {
         http_response_code(403);
         render_view('public/error_403', [
             'pageTitle' => 'Akses Ditolak — MozaRela',

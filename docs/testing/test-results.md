@@ -7,13 +7,13 @@
 
 | Metrik | Nilai |
 |---|---:|
-| **Total Skenario Terinventarisasi** | **63** |
-| **Total PASS** | **61** |
+| **Total Skenario Terinventarisasi** | **78** |
+| **Total PASS** | **76** (`68/68` otomatis `full_system_qa.php` termasuk 15 Multi-Role & E2E Worker + `6` viewport responsif + `1` Edge + `1` clean SQL import) |
 | **Total FAIL** | **0** |
-| **Total BLOCKED** | **1** (`TC-061`: Mozilla Firefox tidak terpasang di lingkungan uji) |
-| **Total NOT TESTED** | **1** (`TC-063`: Klik interaktif manual penuh di browser GUI) |
-| **Persentase Eksekusi (Dijalankan / Total)** | **96,8%** (61 / 63) |
-| **Tingkat Keberhasilan dari Skenario Dieksekusi (PASS / Dijalankan)** | **100,0%** (61 / 61) |
+| **Total BLOCKED** | **1** (`TC-FF`: Mozilla Firefox tidak terpasang di lingkungan uji) |
+| **Total NOT TESTED** | **1** (`TC-GUI`: Klik interaktif manual penuh di browser GUI) |
+| **Persentase Eksekusi (Dijalankan / Total)** | **97,4%** (76 / 78) |
+| **Tingkat Keberhasilan dari Skenario Dieksekusi (PASS / Dijalankan)** | **100,0%** (76 / 76) |
 
 ## 2. Rincian Hasil per Kelompok
 

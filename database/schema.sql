@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS users (
   email VARCHAR(191) NOT NULL,
   phone VARCHAR(32) NULL,
   password_hash VARCHAR(255) NOT NULL,
-  role ENUM('admin','customer') NOT NULL DEFAULT 'customer',
+  role ENUM('admin','worker','customer') NOT NULL DEFAULT 'customer',
   account_status ENUM('active','inactive') NOT NULL DEFAULT 'active',
   last_login_at DATETIME NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS rooms (
   room_type_id BIGINT UNSIGNED NOT NULL,
   floor_label VARCHAR(30) NULL,
   status ENUM('active','maintenance','inactive') NOT NULL DEFAULT 'active',
+  operational_status ENUM('available','occupied','cleaning','maintenance','reserved') NOT NULL DEFAULT 'available',
   notes VARCHAR(500) NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -214,3 +215,41 @@ INSERT IGNORE INTO room_type_amenities (room_type_id, amenity_id) VALUES
 (1,1),(1,2),(1,3),(1,4),
 (2,1),(2,2),(2,3),(2,4),(2,5),
 (3,1),(3,2),(3,3),(3,4),(3,5),(3,6);
+
+CREATE TABLE IF NOT EXISTS worker_activity_logs (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  action_type VARCHAR(60) NOT NULL,
+  target_type VARCHAR(40) NOT NULL,
+  target_id BIGINT UNSIGNED NOT NULL,
+  description VARCHAR(500) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_wal_user_created (user_id, created_at),
+  KEY idx_wal_target (target_type, target_id),
+  CONSTRAINT fk_wal_user FOREIGN KEY (user_id) REFERENCES users(id)
+    ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS room_issue_reports (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  room_id BIGINT UNSIGNED NOT NULL,
+  reported_by BIGINT UNSIGNED NOT NULL,
+  issue_type ENUM('cleaning','damage','inspection') NOT NULL DEFAULT 'inspection',
+  description VARCHAR(500) NOT NULL,
+  status ENUM('open','in_progress','resolved') NOT NULL DEFAULT 'open',
+  admin_note VARCHAR(500) NULL,
+  resolved_by BIGINT UNSIGNED NULL,
+  resolved_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_rir_room_status (room_id, status),
+  KEY idx_rir_reporter (reported_by),
+  CONSTRAINT fk_rir_room FOREIGN KEY (room_id) REFERENCES rooms(id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_rir_reporter FOREIGN KEY (reported_by) REFERENCES users(id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_rir_resolver FOREIGN KEY (resolved_by) REFERENCES users(id)
+    ON UPDATE CASCADE ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

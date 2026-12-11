@@ -20,6 +20,7 @@ require_once $root . '/src/Services/AvailabilityService.php';
 require_once $root . '/src/Services/BookingService.php';
 require_once $root . '/src/Services/PaymentService.php';
 require_once $root . '/src/Services/ReportService.php';
+require_once $root . '/src/Services/WorkerService.php';
 
 $opts = getopt('', ['base-url::', 'admin-email::', 'admin-pass::', 'json-out::']);
 $base = rtrim((string)($opts['base-url'] ?? 'http://localhost/mozarela'), '/');
@@ -442,7 +443,103 @@ $rAfterOut = http_call("$base/customer", 'GET', [], $cA, false);
 tc('TC-052', 'Auth', 'POST /logout hancurkan session customer', $rAfterOut['code'] === 302 && str_contains($rAfterOut['headers'], '/login'), "Redirect HTTP {$rAfterOut['code']}");
 
 // ============================================================
-// 8. DATABASE REFERENTIAL INTEGRITY & CLEANUP
+// 8. MULTI-ROLE RBAC & END-TO-END WORKER WORKFLOW (TC-054..TC-068)
+// ============================================================
+$cWk = sys_get_temp_dir() . '/mzr_qa_wk.cookie';
+@unlink($cWk);
+$cleanupIssueIds = [];
+
+// TC-054: Guest blocked from /worker (redirect /login)
+$rGWk = http_call("$base/worker", 'GET', [], null, false);
+tc('TC-054', 'Multi-Role', 'Guest akses /worker diarahkan ke /login', $rGWk['code'] === 302 && str_contains($rGWk['headers'], '/login'), "HTTP {$rGWk['code']}");
+
+// TC-055: Guest blocked from /admin (redirect /login)
+$rGAdm = http_call("$base/admin", 'GET', [], null, false);
+tc('TC-055', 'Multi-Role', 'Guest akses /admin diarahkan ke /login', $rGAdm['code'] === 302 && str_contains($rGAdm['headers'], '/login'), "HTTP {$rGAdm['code']}");
+
+// TC-056: Customer blocked from /worker (HTTP 403)
+$rCWk = http_call("$base/worker", 'GET', [], $cB, false);
+tc('TC-056', 'Multi-Role', 'Customer akses /worker ditolak HTTP 403', $rCWk['code'] === 403, "HTTP {$rCWk['code']}");
+
+// TC-057: Admin creates a Worker account via /admin/workers (Alur 7)
+$emailW = 'qa_worker_' . time() . '@test.local';
+$pAdmWk = http_call("$base/admin/workers", 'GET', [], $cAdm);
+http_call("$base/admin/workers", 'POST', [
+    '_csrf' => get_csrf($pAdmWk['body']),
+    'action' => 'create_worker',
+    'full_name' => 'QA Worker Staf',
+    'email' => $emailW,
+    'phone' => '08123334444',
+    'password' => 'WorkerPass123!',
+], $cAdm);
+$stW = $pdo->prepare('SELECT * FROM users WHERE email = :e');
+$stW->execute([':e' => $emailW]);
+$uW = $stW->fetch();
+if ($uW) $cleanupUserIds[] = (int)$uW['id'];
+tc('TC-057', 'Admin Worker', 'Admin berhasil membuat akun Worker (role=worker)', (bool)$uW && $uW['role'] === 'worker', $uW ? "ID {$uW['id']}, role={$uW['role']}" : 'Gagal');
+
+// TC-058: Worker login redirects to /worker
+$lpW = http_call("$base/login", 'GET', [], $cWk);
+$rWOk = http_call("$base/login", 'POST', ['_csrf' => get_csrf($lpW['body']), 'email' => $emailW, 'password' => 'WorkerPass123!'], $cWk);
+tc('TC-058', 'Worker Auth', 'Login Worker diarahkan ke /worker', str_contains($rWOk['url'], '/worker') && $rWOk['code'] === 200, "URL: {$rWOk['url']}");
+
+// TC-059..TC-062: Worker RBAC boundaries (cannot access /admin, cannot change prices, cannot verify payments, cannot access /customer)
+$rWAdm = http_call("$base/admin", 'GET', [], $cWk, false);
+tc('TC-059', 'Multi-Role', 'Worker akses /admin ditolak HTTP 403', $rWAdm['code'] === 403, "HTTP {$rWAdm['code']}");
+
+$rWPrice = http_call("$base/admin/room-types", 'POST', ['_csrf' => 'x', 'action' => 'update', 'id' => 1, 'base_price' => 1], $cWk, false);
+tc('TC-060', 'Multi-Role', 'Worker mencoba ubah harga kamar ditolak HTTP 403', $rWPrice['code'] === 403, "HTTP {$rWPrice['code']}");
+
+$rWPay = http_call("$base/admin/payments", 'POST', ['_csrf' => 'x', 'action' => 'approve', 'payment_id' => 1], $cWk, false);
+tc('TC-061', 'Multi-Role', 'Worker mencoba verifikasi pembayaran ditolak HTTP 403', $rWPay['code'] === 403, "HTTP {$rWPay['code']}");
+
+$rWCust = http_call("$base/customer", 'GET', [], $cWk, false);
+tc('TC-062', 'Multi-Role', 'Worker akses /customer ditolak HTTP 403', $rWCust['code'] === 403, "HTTP {$rWCust['code']}");
+
+// TC-063..TC-065: Worker E2E Check-In (Alur 4) -> Check-Out (Alur 5) -> Update Operational Status
+$wkBk = BookingService::createReservation($pdo, (int)$uA['id'], 1, date('Y-m-d', strtotime('+100 days')), date('Y-m-d', strtotime('+102 days')), 2);
+if ($wkBk['ok']) $cleanupResIds[] = (int)$wkBk['reservation_id'];
+BookingService::transitionByAdmin($pdo, (int)$wkBk['reservation_id'], 'confirmed');
+$wkRoomId = (int)$pdo->query("SELECT room_id FROM reservations WHERE id = {$wkBk['reservation_id']}")->fetchColumn();
+
+$pArr = http_call("$base/worker/arrivals", 'GET', [], $cWk);
+http_call("$base/worker/arrivals/{$wkBk['reservation_id']}/check-in", 'POST', ['_csrf' => get_csrf($pArr['body'])], $cWk);
+$stAfterCi = (string)$pdo->query("SELECT status FROM reservations WHERE id = {$wkBk['reservation_id']}")->fetchColumn();
+$opAfterCi = (string)$pdo->query("SELECT operational_status FROM rooms WHERE id = {$wkRoomId}")->fetchColumn();
+tc('TC-063', 'Worker E2E', 'Worker proses Check-In -> reservation checked_in & room occupied', $stAfterCi === 'checked_in' && $opAfterCi === 'occupied', "res=$stAfterCi, op=$opAfterCi");
+
+$pDep = http_call("$base/worker/departures", 'GET', [], $cWk);
+http_call("$base/worker/departures/{$wkBk['reservation_id']}/check-out", 'POST', ['_csrf' => get_csrf($pDep['body'])], $cWk);
+$stAfterCo = (string)$pdo->query("SELECT status FROM reservations WHERE id = {$wkBk['reservation_id']}")->fetchColumn();
+$opAfterCo = (string)$pdo->query("SELECT operational_status FROM rooms WHERE id = {$wkRoomId}")->fetchColumn();
+tc('TC-064', 'Worker E2E', 'Worker proses Check-Out -> reservation checked_out & room cleaning', $stAfterCo === 'checked_out' && $opAfterCo === 'cleaning', "res=$stAfterCo, op=$opAfterCo");
+
+$pWRm = http_call("$base/worker/rooms", 'GET', [], $cWk);
+http_call("$base/worker/rooms/status", 'POST', ['_csrf' => get_csrf($pWRm['body']), 'room_id' => $wkRoomId, 'operational_status' => 'available'], $cWk);
+$opAfterCln = (string)$pdo->query("SELECT operational_status FROM rooms WHERE id = {$wkRoomId}")->fetchColumn();
+tc('TC-065', 'Worker E2E', 'Worker perbarui status kebersihan cleaning -> available', $opAfterCln === 'available', "op=$opAfterCln");
+
+// TC-066: Worker reports room issue (Alur 6) -> Admin resolves it
+$pWRm2 = http_call("$base/worker/rooms", 'GET', [], $cWk);
+http_call("$base/worker/issues", 'POST', ['_csrf' => get_csrf($pWRm2['body']), 'room_id' => $wkRoomId, 'issue_type' => 'inspection', 'description' => 'QA lampu kamar perlu dicek'], $cWk);
+$issRow = $pdo->query("SELECT * FROM room_issue_reports WHERE reported_by = {$uW['id']} ORDER BY id DESC LIMIT 1")->fetch();
+if ($issRow) $cleanupIssueIds[] = (int)$issRow['id'];
+$resIss = $issRow ? WorkerService::updateIssueStatusByAdmin($pdo, (int)$issRow['id'], 1, 'resolved', 'Sudah diperbaiki QA') : ['ok' => false];
+$issFinal = $issRow ? (string)$pdo->query("SELECT status FROM room_issue_reports WHERE id = {$issRow['id']}")->fetchColumn() : '';
+tc('TC-066', 'Worker E2E', 'Worker lapor masalah kamar & Admin selesaikan -> resolved', $resIss['ok'] && $issFinal === 'resolved', "issue status=$issFinal");
+
+// TC-067: Worker activity logs recorded in DB
+$logCnt = (int)$pdo->query("SELECT COUNT(*) FROM worker_activity_logs WHERE user_id = {$uW['id']}")->fetchColumn();
+tc('TC-067', 'Audit Log', 'Seluruh tindakan Worker tercatat di worker_activity_logs', $logCnt >= 4, "Tercatat {$logCnt} entri log");
+
+// TC-068: Worker logout POST destroys session
+$pWDash = http_call("$base/worker", 'GET', [], $cWk);
+http_call("$base/logout", 'POST', ['_csrf' => get_csrf($pWDash['body'])], $cWk);
+$rWAfterOut = http_call("$base/worker", 'GET', [], $cWk, false);
+tc('TC-068', 'Worker Auth', 'POST /logout hancurkan session Worker', $rWAfterOut['code'] === 302 && str_contains($rWAfterOut['headers'], '/login'), "Redirect HTTP {$rWAfterOut['code']}");
+
+// ============================================================
+// 9. DATABASE REFERENTIAL INTEGRITY & CLEANUP
 // ============================================================
 $orpRooms = (int)$pdo->query('SELECT COUNT(*) FROM rooms r LEFT JOIN room_types rt ON rt.id = r.room_type_id WHERE rt.id IS NULL')->fetchColumn();
 $orpRes = (int)$pdo->query('SELECT COUNT(*) FROM reservations res LEFT JOIN users u ON u.id = res.user_id LEFT JOIN rooms r ON r.id = res.room_id WHERE u.id IS NULL OR r.id IS NULL')->fetchColumn();
@@ -450,6 +547,13 @@ $orpPay = (int)$pdo->query('SELECT COUNT(*) FROM payments p LEFT JOIN reservatio
 tc('TC-053', 'DB Integrity', 'Nol record yatim (orphan) pada rooms, reservations, payments', ($orpRooms + $orpRes + $orpPay) === 0, "Orphans: rooms=$orpRooms, res=$orpRes, pay=$orpPay");
 
 // Cleanup temporary QA records created in this run
+foreach ($cleanupIssueIds as $iid) {
+    $pdo->prepare('DELETE FROM room_issue_reports WHERE id = :id')->execute([':id' => $iid]);
+}
+if ($uW) {
+    $pdo->prepare('DELETE FROM worker_activity_logs WHERE user_id = :id')->execute([':id' => $uW['id']]);
+}
+$pdo->prepare("DELETE FROM worker_activity_logs WHERE description LIKE '%QA%' OR description LIKE '%masalah #%'")->execute();
 foreach ($cleanupResIds as $rid) {
     $pdo->prepare('DELETE FROM payments WHERE reservation_id = :id')->execute([':id' => $rid]);
     $pdo->prepare('DELETE FROM reservations WHERE id = :id')->execute([':id' => $rid]);
@@ -463,6 +567,7 @@ foreach ($cleanupRoomIds as $rmid) {
 foreach ($cleanupRtIds as $rtid) {
     $pdo->prepare('DELETE FROM room_types WHERE id = :id')->execute([':id' => $rtid]);
 }
+$pdo->exec("UPDATE rooms SET operational_status = 'available' WHERE id = {$wkRoomId}");
 
 $pass = count(array_filter($results, fn($x) => $x['status'] === 'PASS'));
 $fail = count($results) - $pass;

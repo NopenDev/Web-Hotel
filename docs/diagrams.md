@@ -8,14 +8,14 @@ Seluruh diagram di bawah ini disusun berdasarkan implementasi aktual source code
 
 ```mermaid
 flowchart LR
-  Public["Pengunjung Publik"]
-  Customer["Pelanggan (Customer)"]
-  Admin["Administrator"]
+  Guest["Pengunjung (guest)"]
+  Customer["Customer / Pelanggan (customer)"]
+  Worker["Worker / Staf Hotel (worker)"]
+  Admin["Admin (admin)"]
 
-  Public --> UC1["Lihat Beranda, Katalog & Detail Kamar"]
-  Public --> UC2["Cek Ketersediaan Tanggal & Kapasitas"]
-  Public --> UC3["Lihat Fasilitas, Tentang & Kontak"]
-  Public --> UC4["Registrasi Pelanggan & Login"]
+  Guest --> UC1["Lihat Beranda, Katalog, Detail, Fasilitas & Kontak"]
+  Guest --> UC2["Cek Ketersediaan Tanggal & Kapasitas"]
+  Guest --> UC4["Registrasi Customer & Login"]
 
   Customer --> UC2
   Customer --> UC5["Buat Reservasi Tipe Kamar"]
@@ -24,12 +24,17 @@ flowchart LR
   Customer --> UC8["Kelola Profil & Ubah Password"]
   Customer --> UC9["Logout (POST)"]
 
+  Worker --> UC16["Lihat Dashboard Worker & Jadwal Hari Ini"]
+  Worker --> UC17["Proses Check-In & Check-Out Tamu"]
+  Worker --> UC18["Perbarui Status Operasional / Kebersihan Kamar"]
+  Worker --> UC19["Buat Laporan Kerusakan / Inspeksi Kamar"]
+  Worker --> UC9
+
   Admin --> UC10["Lihat Dashboard KPI & Statistik"]
   Admin --> UC11["CRUD Tipe Kamar, Unit, Fasilitas & Galeri"]
-  Admin --> UC12["Proses Reservasi (Confirm/Reject/Check-In/Out)"]
-  Admin --> UC13["Verifikasi / Tolak / Refund Pembayaran"]
-  Admin --> UC14["Kelola Pelanggan, User & Pengaturan Hotel"]
-  Admin --> UC15["Lihat Laporan, Ekspor CSV & Cetak"]
+  Admin --> UC12["Proses Reservasi & Verifikasi Pembayaran"]
+  Admin --> UC14["Kelola Customer, Worker, User & Laporan Masalah"]
+  Admin --> UC15["Lihat Laporan Keuangan, Ekspor CSV & Pengaturan Hotel"]
   Admin --> UC9
 ```
 
@@ -268,6 +273,9 @@ erDiagram
   room_types ||--o{ room_type_amenities : "memiliki"
   amenities ||--o{ room_type_amenities : "terhubung_ke"
   rooms ||--o{ reservations : "dialokasikan_pada"
+  rooms ||--o{ room_issue_reports : "dilaporkan_pada"
+  users ||--o{ room_issue_reports : "melaporkan_atau_menyelesaikan"
+  users ||--o{ worker_activity_logs : "mencatat_aktivitas"
   reservations ||--o{ payments : "memiliki_percobaan"
 ```
 

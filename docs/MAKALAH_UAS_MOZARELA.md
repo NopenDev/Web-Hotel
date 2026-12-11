@@ -164,9 +164,10 @@ Berdasarkan identifikasi masalah pada Bab I, sistem pemesanan hotel harus mengga
 
 | Peran (Role) | Hak Akses Utama |
 |---|---|
-| **Pengunjung Publik** | Melihat Beranda, Katalog Kamar, Detail Kamar, Fasilitas, Tentang, Kontak, mencari ketersediaan, Registrasi, dan Login |
-| **Pelanggan (Customer)** | Mengakses Dashboard pelanggan, mencari & membuat reservasi, mengirim pembayaran simulasi, melihat riwayat & detail milik sendiri, membatalkan reservasi `pending`, mengelola profil & sandi, Logout |
-| **Administrator (Admin)** | Mengakses Dashboard KPI nyata, CRUD tipe kamar, unit kamar, amenities, fasilitas hotel, galeri foto, memproses status reservasi, memverifikasi/menolak/refund pembayaran, mengelola pelanggan & pengguna, melihat/ekspor/cetak laporan, dan mengatur profil hotel |
+| **Pengunjung (`guest`)** | Melihat Beranda, Katalog Kamar, Detail Kamar, Fasilitas, Tentang, Kontak, mencari ketersediaan, Registrasi, dan Login |
+| **Customer / Pelanggan (`customer`)** | Mengakses Dashboard Customer (`/customer`), mencari & membuat reservasi, mengirim pembayaran simulasi, melihat riwayat & detail milik sendiri, membatalkan reservasi `pending`, mengelola profil & sandi, Logout |
+| **Worker / Staf Hotel (`worker`)** | Mengakses Dashboard Worker (`/worker`), memproses Check-In (`/worker/arrivals`) & Check-Out (`/worker/departures`), memperbarui status operasional/kebersihan kamar (`/worker/rooms`), mengirim laporan kerusakan/inspeksi, dan tercatat di `worker_activity_logs` |
+| **Admin (`admin`)** | Mengakses Dashboard Admin (`/admin`), CRUD tipe/unit kamar, fasilitas, galeri, memproses reservasi, memverifikasi pembayaran, mengelola Customer & Worker (`/admin/workers`), menindaklanjuti laporan masalah kamar, melihat/ekspor/cetak laporan, dan mengatur profil hotel |
 
 ### 3.4 Perancangan Use Case Diagram
 Rancangan lengkap *Use Case Diagram* dengan 3 aktor (*Pengunjung Publik*, *Customer*, *Admin*) terdokumentasi pada **Gambar 3.1** di `docs/diagrams.md` Bagian A.
@@ -194,6 +195,8 @@ Database diberi nama **`db_mozarela`** dengan charset `utf8mb4_unicode_ci` dan e
 | 8 | `reservations` | `id` | `user_id -> users.id`, `room_id -> rooms.id` | Transaksi reservasi (`booking_code` UNIQUE, snapshot harga, status, `expires_at`) |
 | 9 | `payments` | `id` | `reservation_id -> reservations.id`, `verified_by -> users.id` | Percobaan pembayaran simulasi (`payment_method`, `payment_status`, `reference_code` UNIQUE) |
 | 10 | `hotel_settings` | `id` (singleton=1) | `updated_by -> users.id` | Profil hotel, alamat, kontak, jam check-in/out, dan kebijakan pembatalan |
+| 11 | `worker_activity_logs` | `id` | `user_id -> users.id` | Audit log tindakan operasional Worker & Admin (check-in, check-out, status kamar, laporan) |
+| 12 | `room_issue_reports` | `id` | `room_id -> rooms.id`, `reported_by` & `resolved_by -> users.id` | Laporan masalah kebersihan/kerusakan kamar dari Worker dan tindak lanjut Admin |
 
 ### 3.8 Perancangan ERD
 Diagram ERD 10 tabel aktual beserta atribut kunci dan kardinalitas terdokumentasi pada **Gambar 3.4** di `docs/diagrams.md` Bagian E.

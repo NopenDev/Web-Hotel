@@ -1,7 +1,9 @@
 <?php
 $activeNav = $activeNav ?? '';
-$isAdmin = ($currentUser && $currentUser['role'] === 'admin');
-$pageTitle = $pageTitle ?? (($isAdmin ? 'Admin' : 'Pelanggan') . ' — ' . $settings['hotel_name']);
+$role = (string)($currentUser['role'] ?? 'customer');
+$isAdmin = ($role === 'admin');
+$isWorker = ($role === 'worker');
+$pageTitle = $pageTitle ?? (role_label($role) . ' — ' . $settings['hotel_name']);
 $headerTitle = $headerTitle ?? 'Dashboard';
 
 // Real DB notifications (never fake counts)
@@ -16,6 +18,19 @@ try {
         }
         if ($pPay > 0) {
             $notifications[] = ['label' => "{$pPay} pembayaran menunggu verifikasi", 'url' => url('/admin/payments?status=pending_verification')];
+        }
+        $oIss = (int)$pdoNotif->query("SELECT COUNT(*) FROM room_issue_reports WHERE status IN ('open','in_progress')")->fetchColumn();
+        if ($oIss > 0) {
+            $notifications[] = ['label' => "{$oIss} laporan masalah kamar dari Worker", 'url' => url('/admin/workers')];
+        }
+    } elseif ($isWorker) {
+        $arrC = (int)$pdoNotif->query("SELECT COUNT(*) FROM reservations WHERE status = 'confirmed'")->fetchColumn();
+        $clnC = (int)$pdoNotif->query("SELECT COUNT(*) FROM rooms WHERE operational_status = 'cleaning'")->fetchColumn();
+        if ($arrC > 0) {
+            $notifications[] = ['label' => "{$arrC} tamu siap Check-In", 'url' => url('/worker/arrivals')];
+        }
+        if ($clnC > 0) {
+            $notifications[] = ['label' => "{$clnC} kamar perlu dibersihkan", 'url' => url('/worker/rooms')];
         }
     } elseif ($currentUser) {
         $stN = $pdoNotif->prepare("SELECT booking_code, status, id FROM reservations WHERE user_id = :uid AND status IN ('pending','confirmed') ORDER BY updated_at DESC LIMIT 3");
@@ -41,19 +56,28 @@ $navLinks = $isAdmin ? [
         ['key' => 'admin-gallery', 'label' => 'Galeri Foto', 'icon' => 'image', 'url' => url('/admin/gallery')],
     ],
     'Pengguna & Laporan' => [
-        ['key' => 'admin-customers', 'label' => 'Pelanggan', 'icon' => 'users', 'url' => url('/admin/customers')],
-        ['key' => 'admin-users', 'label' => 'Pengguna & Akses', 'icon' => 'shield', 'url' => url('/admin/users')],
+        ['key' => 'admin-customers', 'label' => 'Customer / Pelanggan', 'icon' => 'users', 'url' => url('/admin/customers')],
+        ['key' => 'admin-workers', 'label' => 'Worker & Operasional', 'icon' => 'clipboard-check', 'url' => url('/admin/workers')],
+        ['key' => 'admin-users', 'label' => 'Pengguna & Hak Akses', 'icon' => 'shield', 'url' => url('/admin/users')],
         ['key' => 'admin-reports', 'label' => 'Laporan & Statistik', 'icon' => 'chart', 'url' => url('/admin/reports')],
         ['key' => 'admin-settings', 'label' => 'Pengaturan Hotel', 'icon' => 'settings', 'url' => url('/admin/settings')],
     ],
+] : ($isWorker ? [
+    'Operasional Worker' => [
+        ['key' => 'worker-dashboard', 'label' => 'Dashboard Worker', 'icon' => 'house', 'url' => url('/worker')],
+        ['key' => 'worker-arrivals', 'label' => 'Kedatangan (Check-In)', 'icon' => 'calendar-check', 'url' => url('/worker/arrivals')],
+        ['key' => 'worker-departures', 'label' => 'Kepulangan (Check-Out)', 'icon' => 'calendar-x', 'url' => url('/worker/departures')],
+        ['key' => 'worker-rooms', 'label' => 'Operasional Kamar', 'icon' => 'bed-double', 'url' => url('/worker/rooms')],
+        ['key' => 'worker-profile', 'label' => 'Profil Staf', 'icon' => 'user', 'url' => url('/worker/profile')],
+    ],
 ] : [
-    'Menu Pelanggan' => [
-        ['key' => 'customer-dashboard', 'label' => 'Dashboard', 'icon' => 'house', 'url' => url('/customer')],
+    'Menu Customer' => [
+        ['key' => 'customer-dashboard', 'label' => 'Dashboard Customer', 'icon' => 'house', 'url' => url('/customer')],
         ['key' => 'customer-search', 'label' => 'Cari & Pesan Kamar', 'icon' => 'search', 'url' => url('/customer/search')],
         ['key' => 'customer-reservations', 'label' => 'Riwayat Reservasi', 'icon' => 'clipboard-check', 'url' => url('/customer/reservations')],
         ['key' => 'customer-profile', 'label' => 'Profil & Pengaturan', 'icon' => 'user', 'url' => url('/customer/profile')],
     ],
-];
+]);
 
 $renderSidebarNav = function () use ($navLinks, $activeNav, $settings) {
     ob_start();
@@ -169,11 +193,11 @@ $renderSidebarNav = function () use ($navLinks, $activeNav, $settings) {
             <ul class="dropdown-menu dropdown-menu-end shadow border-0">
               <li class="px-3 py-2 small">
                 <div class="fw-semibold"><?= e($currentUser['full_name'] ?? '') ?></div>
-                <div class="text-muted"><?= e($currentUser['email'] ?? '') ?></div>
+                <div class="text-muted"><?= e(role_label($role)) ?> &bull; <?= e($currentUser['email'] ?? '') ?></div>
               </li>
               <li><hr class="dropdown-divider"></li>
               <li>
-                <a class="dropdown-item small" href="<?= $isAdmin ? url('/admin/settings') : url('/customer/profile') ?>">
+                <a class="dropdown-item small" href="<?= $isAdmin ? url('/admin/settings') : ($isWorker ? url('/worker/profile') : url('/customer/profile')) ?>">
                   <?= bi_icon('settings', 'me-2') ?>Pengaturan Akun
                 </a>
               </li>

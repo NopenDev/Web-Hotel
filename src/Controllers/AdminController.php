@@ -564,6 +564,79 @@ class AdminController
         redirect('/admin/customers');
     }
 
+    public static function workers(PDO $pdo): void
+    {
+        require_role('admin');
+        $workers = $pdo->query("SELECT id, full_name, email, phone, account_status, last_login_at, created_at FROM users WHERE role = 'worker' ORDER BY created_at DESC")->fetchAll();
+        $issues = $pdo->query(
+            'SELECT i.*, rm.room_number, u.full_name AS reporter_name
+             FROM room_issue_reports i
+             JOIN rooms rm ON rm.id = i.room_id
+             JOIN users u ON u.id = i.reported_by
+             ORDER BY FIELD(i.status, "open", "in_progress", "resolved"), i.created_at DESC'
+        )->fetchAll();
+        $logs = $pdo->query(
+            'SELECT l.*, u.full_name AS actor_name
+             FROM worker_activity_logs l
+             JOIN users u ON u.id = l.user_id
+             ORDER BY l.created_at DESC LIMIT 20'
+        )->fetchAll();
+
+        render_view('admin/workers', [
+            'pageTitle'   => 'Manajemen Worker & Operasional — Admin',
+            'headerTitle' => 'Manajemen Worker & Laporan Operasional',
+            'activeNav'   => 'admin-workers',
+            'workers'     => $workers,
+            'issues'      => $issues,
+            'logs'        => $logs,
+        ], 'dashboard');
+    }
+
+    public static function workersSubmit(PDO $pdo): void
+    {
+        $admin = require_role('admin');
+        verify_csrf();
+        $action = (string)($_POST['action'] ?? '');
+
+        if ($action === 'create_worker') {
+            $name = trim((string)($_POST['full_name'] ?? ''));
+            $email = strtolower(trim((string)($_POST['email'] ?? '')));
+            $phone = trim((string)($_POST['phone'] ?? ''));
+            $pass = (string)($_POST['password'] ?? '');
+
+            if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($pass) < 8) {
+                flash('danger', 'Nama, email valid, dan kata sandi minimal 8 karakter wajib diisi.');
+                redirect('/admin/workers');
+            }
+            try {
+                $ins = $pdo->prepare("INSERT INTO users (full_name, email, phone, password_hash, role, account_status) VALUES (:n,:e,:p,:h,'worker','active')");
+                $ins->execute([':n' => $name, ':e' => $email, ':p' => $phone ?: null, ':h' => password_hash($pass, PASSWORD_DEFAULT)]);
+                flash('success', "Akun Worker / Staf Hotel ({$email}) berhasil dibuat.");
+            } catch (PDOException) {
+                flash('danger', 'Email sudah terdaftar.');
+            }
+            redirect('/admin/workers');
+        }
+
+        if ($action === 'toggle_worker_status') {
+            $id = (int)($_POST['id'] ?? 0);
+            $pdo->prepare("UPDATE users SET account_status = IF(account_status='active','inactive','active') WHERE id = :id AND role = 'worker'")->execute([':id' => $id]);
+            flash('success', 'Status akun Worker berhasil diperbarui.');
+            redirect('/admin/workers');
+        }
+
+        if ($action === 'update_issue') {
+            $issueId = (int)($_POST['issue_id'] ?? 0);
+            $status = trim((string)($_POST['status'] ?? ''));
+            $note = trim((string)($_POST['admin_note'] ?? ''));
+            $res = WorkerService::updateIssueStatusByAdmin($pdo, $issueId, (int)$admin['id'], $status, $note);
+            flash($res['ok'] ? 'success' : 'danger', $res['ok'] ? 'Status laporan masalah kamar berhasil diperbarui.' : $res['error']);
+            redirect('/admin/workers');
+        }
+
+        redirect('/admin/workers');
+    }
+
     public static function users(PDO $pdo): void
     {
         require_role('admin');
@@ -587,7 +660,7 @@ class AdminController
             $name = trim((string)($_POST['full_name'] ?? ''));
             $email = strtolower(trim((string)($_POST['email'] ?? '')));
             $phone = trim((string)($_POST['phone'] ?? ''));
-            $role = in_array($_POST['role'] ?? '', ['admin', 'customer'], true) ? $_POST['role'] : 'customer';
+            $role = in_array($_POST['role'] ?? '', ['admin', 'worker', 'customer'], true) ? $_POST['role'] : 'customer';
             $pass = (string)($_POST['password'] ?? '');
 
             if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($pass) < 8) {
@@ -610,7 +683,13 @@ class AdminController
             redirect('/admin/users');
         }
 
-        if ($action === 'toggle_role') {
+        if ($action === 'set_role') {
+            $newRole = in_array($_POST['role'] ?? '', ['admin', 'worker', 'customer'], true) ? $_POST['role'] : '';
+            if ($newRole !== '') {
+                $pdo->prepare('UPDATE users SET role = :r WHERE id = :id')->execute([':r' => $newRole, ':id' => $id]);
+                flash('success', 'Role pengguna berhasil diperbarui menjadi ' . role_label($newRole) . '.');
+            }
+        } elseif ($action === 'toggle_role') {
             $pdo->prepare("UPDATE users SET role = IF(role='admin','customer','admin') WHERE id = :id")->execute([':id' => $id]);
             flash('success', 'Role pengguna berhasil diperbarui.');
         } elseif ($action === 'toggle_status') {

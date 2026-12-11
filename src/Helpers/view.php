@@ -114,6 +114,30 @@ function room_status_badge(string $status): string
     return '<span class="badge-mr ' . $cls . '">' . e($label) . '</span>';
 }
 
+function operational_status_badge(string $status): string
+{
+    $map = [
+        'available'   => ['Tersedia (Siap Huni)', 'badge-mr-success'],
+        'occupied'    => ['Terisi (Occupied)', 'badge-mr-navy'],
+        'cleaning'    => ['Perlu Dibersihkan', 'badge-mr-warning'],
+        'maintenance' => ['Perawatan / Rusak', 'badge-mr-danger'],
+        'reserved'    => ['Dipesan (Reserved)', 'badge-mr-info'],
+    ];
+    [$label, $cls] = $map[$status] ?? [ucfirst($status), 'badge-mr-muted'];
+    return '<span class="badge-mr ' . $cls . '">' . e($label) . '</span>';
+}
+
+function issue_status_badge(string $status): string
+{
+    $map = [
+        'open'        => ['Terbuka', 'badge-mr-danger'],
+        'in_progress' => ['Ditangani', 'badge-mr-warning'],
+        'resolved'    => ['Selesai', 'badge-mr-success'],
+    ];
+    [$label, $cls] = $map[$status] ?? [ucfirst($status), 'badge-mr-muted'];
+    return '<span class="badge-mr ' . $cls . '">' . e($label) . '</span>';
+}
+
 function bi_icon(string $key, string $extraClass = ''): string
 {
     $map = [
