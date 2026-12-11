@@ -1,0 +1,474 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * MozaRela Full System QA Automation Suite (Re-runnable CLI)
+ * Usage: php tests/full_system_qa.php --admin-email=admin@mozarela.com --admin-pass=12345678
+ */
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('CLI only.');
+}
+
+date_default_timezone_set('Asia/Jakarta');
+$root = dirname(__DIR__);
+
+require_once $root . '/src/Database.php';
+require_once $root . '/src/Helpers/view.php';
+require_once $root . '/src/Helpers/upload.php';
+require_once $root . '/src/Services/AvailabilityService.php';
+require_once $root . '/src/Services/BookingService.php';
+require_once $root . '/src/Services/PaymentService.php';
+require_once $root . '/src/Services/ReportService.php';
+
+$opts = getopt('', ['base-url::', 'admin-email::', 'admin-pass::', 'json-out::']);
+$base = rtrim((string)($opts['base-url'] ?? 'http://localhost/mozarela'), '/');
+$adminEmail = (string)($opts['admin-email'] ?? 'admin@mozarela.com');
+$adminPass = (string)($opts['admin-pass'] ?? '12345678');
+$jsonOut = (string)($opts['json-out'] ?? '');
+
+$pdo = Database::getConnection();
+$results = [];
+
+function tc(string $id, string $module, string $scenario, bool $ok, string $actual): void
+{
+    global $results;
+    $status = $ok ? 'PASS' : 'FAIL';
+    $results[] = [
+        'id'       => $id,
+        'module'   => $module,
+        'scenario' => $scenario,
+        'status'   => $status,
+        'actual'   => $actual,
+    ];
+    echo sprintf("[%s] %-6s | %-18s | %s -> %s\n", $status, $id, $module, $scenario, $actual);
+}
+
+function http_call(string $url, string $method = 'GET', array $post = [], ?string $cookie = null, bool $follow = true, bool $multipart = false): array
+{
+    $ch = curl_init($url);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_HEADER, true);
+    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, $follow);
+    if ($cookie) {
+        curl_setopt($ch, CURLOPT_COOKIEJAR, $cookie);
+        curl_setopt($ch, CURLOPT_COOKIEFILE, $cookie);
+    }
+    if ($method === 'POST') {
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $multipart ? $post : http_build_query($post));
+    }
+    $raw = curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $hdrSize = (int)curl_getinfo($ch, CURLINFO_HEADER_SIZE);
+    $effUrl = (string)curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
+    curl_close($ch);
+    return [
+        'code'    => $code,
+        'headers' => substr((string)$raw, 0, $hdrSize),
+        'body'    => substr((string)$raw, $hdrSize),
+        'url'     => $effUrl,
+    ];
+}
+
+function get_csrf(string $html): string
+{
+    return preg_match('/name="_csrf"\s+value="([a-f0-9]+)"/', $html, $m) ? $m[1] : '';
+}
+
+$cA = sys_get_temp_dir() . '/mzr_qa_a.cookie';
+$cB = sys_get_temp_dir() . '/mzr_qa_b.cookie';
+$cAdm = sys_get_temp_dir() . '/mzr_qa_adm.cookie';
+@unlink($cA); @unlink($cB); @unlink($cAdm);
+
+$cleanupUserIds = [];
+$cleanupResIds = [];
+$cleanupRoomIds = [];
+$cleanupRtIds = [];
+$cleanupAmIds = [];
+$cleanupFacIds = [];
+
+// ============================================================
+// 1. PUBLIC PAGES, SEO & ACCESS CONTROL ON INTERNAL DIRS
+// ============================================================
+$pubPages = [
+    'TC-001' => ['/', 'Beranda publik HTTP 200'],
+    'TC-002' => ['/rooms', 'Katalog kamar publik HTTP 200'],
+    'TC-003' => ['/rooms/deluxe-room', 'Detail kamar publik HTTP 200'],
+    'TC-004' => ['/facilities', 'Halaman fasilitas publik HTTP 200'],
+    'TC-005' => ['/about', 'Halaman tentang kami HTTP 200'],
+    'TC-006' => ['/contact', 'Halaman kontak publik HTTP 200'],
+    'TC-007' => ['/login', 'Halaman login HTTP 200'],
+    'TC-008' => ['/register', 'Halaman registrasi HTTP 200'],
+    'TC-009' => ['/robots.txt', 'File robots.txt HTTP 200'],
+    'TC-010' => ['/sitemap.xml', 'Dynamic sitemap.xml HTTP 200'],
+];
+foreach ($pubPages as $id => [$path, $desc]) {
+    $r = http_call($base . $path);
+    $clean = !str_contains($r['body'], 'Fatal error') && !str_contains($r['body'], 'Warning:');
+    tc($id, 'Public', $desc, $r['code'] === 200 && $clean, "HTTP {$r['code']}, clean=" . ($clean ? 'YES' : 'NO'));
+}
+
+// TC-011: Non-existent route returns 404
+$r404 = http_call($base . '/halaman-tidak-ada-xyz', 'GET', [], null, false);
+tc('TC-011', 'Routing', 'Rute tidak dikenal mengembalikan 404', $r404['code'] === 404, "HTTP {$r404['code']}");
+
+// TC-012: Internal directories blocked by .htaccess
+$blockedDirs = ['/config/app.php', '/src/Database.php', '/database/schema.sql', '/views/layouts/public.php'];
+$allBlocked = true;
+$blockInfo = [];
+foreach ($blockedDirs as $bp) {
+    $rb = http_call($base . $bp, 'GET', [], null, false);
+    $blockInfo[] = "$bp={$rb['code']}";
+    if ($rb['code'] !== 403) $allBlocked = false;
+}
+tc('TC-012', 'Security', 'Akses langsung direktori internal diblokir (.htaccess)', $allBlocked, implode(', ', $blockInfo));
+
+// TC-013: All local static assets exist on disk
+$requiredAssets = [
+    'assets/vendor/bootstrap/css/bootstrap.min.css',
+    'assets/vendor/bootstrap/js/bootstrap.bundle.min.js',
+    'assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css',
+    'assets/css/tokens.css', 'assets/css/app.css', 'assets/css/print.css', 'assets/js/app.js',
+    'assets/img/hero-lobby.jpg', 'assets/img/uploads/room_deluxe_primary.jpg',
+    'assets/img/uploads/room_executive_primary.jpg', 'assets/img/uploads/room_family_suite_primary.jpg',
+    'assets/img/uploads/room_detail_bed.jpg', 'assets/img/uploads/room_detail_bath.jpg',
+    'assets/img/uploads/fac_pool.jpg', 'assets/img/uploads/fac_resto.jpg',
+    'assets/img/uploads/fac_lounge.jpg', 'assets/img/uploads/fac_meeting.jpg',
+    'assets/img/uploads/fac_parking.jpg', 'assets/img/uploads/fac_reception.jpg',
+];
+$missingAssets = array_filter($requiredAssets, fn($a) => !is_file($root . '/' . $a));
+tc('TC-013', 'Assets', 'Seluruh aset lokal (CSS, JS, Vendor, 12 Foto) tersedia', empty($missingAssets), empty($missingAssets) ? '19/19 file ada' : 'Hilang: ' . implode(',', $missingAssets));
+
+// ============================================================
+// 2. AVAILABILITY SEARCH & VALIDATION
+// ============================================================
+$d1 = date('Y-m-d', strtotime('+60 days'));
+$d2 = date('Y-m-d', strtotime('+62 days'));
+$d3 = date('Y-m-d', strtotime('+64 days'));
+$past = date('Y-m-d', strtotime('-3 days'));
+
+$rS = http_call("$base/rooms?check_in=$d1&check_out=$d2&guests=2");
+tc('TC-014', 'Search', 'Pencarian tanggal valid menampilkan kamar', $rS['code'] === 200 && str_contains($rS['body'], 'Deluxe Room'), 'Deluxe Room tampil');
+
+$rPast = http_call("$base/rooms?check_in=$past&check_out=$d1&guests=1");
+tc('TC-015', 'Validation', 'Check-in masa lalu ditolak', str_contains($rPast['body'], 'masa lalu'), 'Pesan error masa lalu tampil');
+
+$rInv = http_call("$base/rooms?check_in=$d2&check_out=$d1&guests=1");
+tc('TC-016', 'Validation', 'Check-out <= check-in ditolak', str_contains($rInv['body'], 'sesudah tanggal check-in'), 'Pesan error check-out tampil');
+
+$rOver = http_call("$base/rooms?check_in=$d1&check_out=$d2&guests=12");
+tc('TC-017', 'Validation', 'Tamu melebihi kapasitas menampilkan empty state', str_contains($rOver['body'], 'Tidak Ada Tipe Kamar'), 'Empty state tampil');
+
+// ============================================================
+// 3. AUTHENTICATION, REGISTRATION & SECURITY
+// ============================================================
+$rPriv = http_call("$base/customer", 'GET', [], null, false);
+tc('TC-018', 'Auth', 'Publik akses /customer diarahkan ke /login', $rPriv['code'] === 302 && str_contains($rPriv['headers'], '/login'), "HTTP {$rPriv['code']}");
+
+// Invalid registration (empty / invalid email / mismatch password)
+$regGet = http_call("$base/register", 'GET', [], $cA);
+$rBadReg = http_call("$base/register", 'POST', [
+    '_csrf' => get_csrf($regGet['body']),
+    'full_name' => 'A',
+    'email' => 'bukan-email',
+    'password' => '123',
+    'password_confirm' => '456',
+], $cA);
+tc('TC-019', 'Validation', 'Registrasi input invalid ditolak server', str_contains($rBadReg['body'], 'minimal 2 karakter') && str_contains($rBadReg['body'], 'email tidak valid'), 'Seluruh pesan validasi tampil');
+
+// Valid registration + role=admin tamper attempt
+$emailA = 'qa_cust_a_' . time() . '@test.local';
+$regGet2 = http_call("$base/register", 'GET', [], $cA);
+http_call("$base/register", 'POST', [
+    '_csrf' => get_csrf($regGet2['body']),
+    'full_name' => 'QA Customer A',
+    'email' => $emailA,
+    'phone' => '08120001111',
+    'password' => 'QaPassword123!',
+    'password_confirm' => 'QaPassword123!',
+    'role' => 'admin',
+], $cA);
+$stA = $pdo->prepare('SELECT * FROM users WHERE email = :e');
+$stA->execute([':e' => $emailA]);
+$uA = $stA->fetch();
+if ($uA) $cleanupUserIds[] = (int)$uA['id'];
+tc('TC-020', 'Register', 'Registrasi valid + tolak privilege escalation role=admin', (bool)$uA && $uA['role'] === 'customer', $uA ? "ID {$uA['id']}, role={$uA['role']}" : 'Gagal');
+
+// Duplicate email
+$regGet3 = http_call("$base/register", 'GET', [], $cA);
+$rDupE = http_call("$base/register", 'POST', [
+    '_csrf' => get_csrf($regGet3['body']),
+    'full_name' => 'Dup',
+    'email' => $emailA,
+    'password' => 'QaPassword123!',
+    'password_confirm' => 'QaPassword123!',
+], $cA);
+tc('TC-021', 'Register', 'Email duplikat ditolak', str_contains($rDupE['body'], 'sudah terdaftar'), 'Validasi unique berjalan');
+
+// CSRF invalid -> 403
+$rCsrf = http_call("$base/login", 'POST', ['_csrf' => 'badtoken', 'email' => $emailA, 'password' => 'QaPassword123!'], $cA, false);
+tc('TC-022', 'Security', 'POST dengan CSRF invalid ditolak HTTP 403', $rCsrf['code'] === 403, "HTTP {$rCsrf['code']}");
+
+// Wrong password preserves email & mentions password
+$lp1 = http_call("$base/login", 'GET', [], $cA);
+$rWp = http_call("$base/login", 'POST', ['_csrf' => get_csrf($lp1['body']), 'email' => $emailA, 'password' => 'Salah123!'], $cA);
+tc('TC-023', 'Auth', 'Password salah ditolak & email tetap tersimpan', str_contains($rWp['body'], 'tidak valid') && str_contains($rWp['body'], $emailA), 'Pesan sandi salah & email preserved');
+
+// Unknown email & SQLi
+$lp2 = http_call("$base/login", 'GET', [], $cA);
+$rSqli = http_call("$base/login", 'POST', ['_csrf' => get_csrf($lp2['body']), 'email' => "' OR 1=1 --", 'password' => "' OR 1=1 --"], $cA);
+tc('TC-024', 'Security', 'SQL Injection pada login gagal bypass', str_contains($rSqli['body'], 'tidak valid') && str_contains($rSqli['url'], '/login'), "Tetap di {$rSqli['url']}");
+
+// Inactive account blocked
+$pdo->prepare("UPDATE users SET account_status = 'inactive' WHERE id = :id")->execute([':id' => $uA['id']]);
+$lpIn = http_call("$base/login", 'GET', [], $cA);
+$rIn = http_call("$base/login", 'POST', ['_csrf' => get_csrf($lpIn['body']), 'email' => $emailA, 'password' => 'QaPassword123!'], $cA);
+tc('TC-025', 'Auth', 'Akun inactive ditolak saat login', str_contains($rIn['body'], 'dinonaktifkan'), 'Login ditolak');
+$pdo->prepare("UPDATE users SET account_status = 'active' WHERE id = :id")->execute([':id' => $uA['id']]);
+
+// Valid login Customer A
+$lpOk = http_call("$base/login", 'GET', [], $cA);
+$rOkA = http_call("$base/login", 'POST', ['_csrf' => get_csrf($lpOk['body']), 'email' => $emailA, 'password' => 'QaPassword123!'], $cA);
+tc('TC-026', 'Auth', 'Login customer valid redirect ke /customer', str_contains($rOkA['url'], '/customer') && $rOkA['code'] === 200, "URL: {$rOkA['url']}");
+
+// Customer blocked from /admin
+$rNoAdm = http_call("$base/admin", 'GET', [], $cA, false);
+tc('TC-027', 'Security', 'Customer akses /admin ditolak HTTP 403', $rNoAdm['code'] === 403, "HTTP {$rNoAdm['code']}");
+
+// Profile edit + XSS escape + Password change
+$pf = http_call("$base/customer/profile", 'GET', [], $cA);
+$rPf = http_call("$base/customer/profile", 'POST', [
+    '_csrf' => get_csrf($pf['body']),
+    'action' => 'update_profile',
+    'full_name' => 'QA <script>alert(9)</script>',
+    'phone' => '08127778888',
+], $cA);
+tc('TC-028', 'Security', 'Update profil & payload XSS di-escape', str_contains($rPf['body'], '&lt;script&gt;alert(9)&lt;/script&gt;') && !str_contains($rPf['body'], '<script>alert(9)</script>'), 'XSS ter-escape');
+$pdo->prepare("UPDATE users SET full_name = 'QA Customer A' WHERE id = :id")->execute([':id' => $uA['id']]);
+
+// ============================================================
+// 4. RESERVATION, OVERLAP, SNAPSHOT, EXPIRATION, IDOR & CONCURRENCY
+// ============================================================
+// Customer book with tampered total_price=1
+$bkGet = http_call("$base/customer/book?room_type_id=3&check_in=$d1&check_out=$d2&guests=2", 'GET', [], $cA);
+$rBk = http_call("$base/customer/book", 'POST', [
+    '_csrf' => get_csrf($bkGet['body']),
+    'room_type_id' => 3,
+    'check_in' => $d1,
+    'check_out' => $d2,
+    'guests' => 2,
+    'total_price' => 1,
+    'special_requests' => 'QA test booking',
+], $cA);
+$resA = $pdo->query("SELECT * FROM reservations WHERE user_id = {$uA['id']} ORDER BY id DESC LIMIT 1")->fetch();
+if ($resA) $cleanupResIds[] = (int)$resA['id'];
+tc('TC-029', 'Reservation', 'Buat reservasi + anti manipulasi total_price=1', (bool)$resA && (float)$resA['total_price'] === 3700000.00, $resA ? "{$resA['booking_code']} Rp {$resA['total_price']}" : 'Gagal');
+
+// Overlap rejected
+$ov = BookingService::createReservation($pdo, (int)$uA['id'], 3, $d1, $d2, 2);
+tc('TC-030', 'Reservation', 'Overlap dengan pending aktif ditolak', !$ov['ok'], 'Overlap ditolak server');
+
+// Boundary date allowed
+$bnd = BookingService::createReservation($pdo, (int)$uA['id'], 3, $d2, $d3, 2);
+if ($bnd['ok']) $cleanupResIds[] = (int)$bnd['reservation_id'];
+tc('TC-031', 'Reservation', 'Boundary check_in==check_out diizinkan', $bnd['ok'], $bnd['ok'] ? $bnd['booking_code'] : 'Gagal');
+
+// Master price change preserves snapshot
+$pdo->exec('UPDATE room_types SET base_price = 2500000.00 WHERE id = 3');
+$snap = $pdo->query("SELECT price_per_night, total_price FROM reservations WHERE id = {$resA['id']}")->fetch();
+$pdo->exec('UPDATE room_types SET base_price = 1850000.00 WHERE id = 3');
+tc('TC-032', 'Reservation', 'Perubahan harga master tidak ubah snapshot transaksi lama', (float)$snap['price_per_night'] === 1850000.00, "Snapshot tetap Rp {$snap['price_per_night']}");
+
+// Lazy expiration frees unit
+if ($bnd['ok']) {
+    $pdo->prepare("UPDATE reservations SET expires_at = DATE_SUB(NOW(), INTERVAL 10 MINUTE) WHERE id = :id")->execute([':id' => $bnd['reservation_id']]);
+    $avail = AvailabilityService::countAvailableUnits($pdo, 3, $d2, $d3);
+    $stExp = $pdo->query("SELECT status FROM reservations WHERE id = {$bnd['reservation_id']}")->fetchColumn();
+    tc('TC-033', 'Reservation', 'Lazy expiration ubah pending -> expired & bebaskan unit', $stExp === 'expired' && $avail === 1, "status=$stExp, avail=$avail");
+}
+
+// Maintenance unit cannot be booked
+$pdo->exec("UPDATE rooms SET status = 'maintenance' WHERE room_number = '301'");
+$mRes = BookingService::createReservation($pdo, (int)$uA['id'], 3, date('Y-m-d', strtotime('+70 days')), date('Y-m-d', strtotime('+71 days')), 2);
+$pdo->exec("UPDATE rooms SET status = 'active' WHERE room_number = '301'");
+tc('TC-034', 'Reservation', 'Kamar maintenance tidak dapat dipesan', !$mRes['ok'], 'Ditolak server');
+
+// IDOR: Customer B tries to access Customer A's reservation
+$emailB = 'qa_cust_b_' . time() . '@test.local';
+$pdo->prepare("INSERT INTO users (full_name, email, password_hash, role, account_status) VALUES ('QA Customer B', :e, :h, 'customer', 'active')")
+    ->execute([':e' => $emailB, ':h' => password_hash('QaPassword123!', PASSWORD_DEFAULT)]);
+$idB = (int)$pdo->lastInsertId();
+$cleanupUserIds[] = $idB;
+$lpB = http_call("$base/login", 'GET', [], $cB);
+http_call("$base/login", 'POST', ['_csrf' => get_csrf($lpB['body']), 'email' => $emailB, 'password' => 'QaPassword123!'], $cB);
+$rIdor1 = http_call("$base/customer/reservations/{$resA['id']}", 'GET', [], $cB, false);
+tc('TC-035', 'Security', 'IDOR: Customer B akses reservasi Customer A ditolak', $rIdor1['code'] === 404, "HTTP {$rIdor1['code']}");
+
+// Concurrency double-booking test (2 parallel processes for single unit 301)
+$cD1 = date('Y-m-d', strtotime('+80 days'));
+$cD2 = date('Y-m-d', strtotime('+82 days'));
+$workerPath = sys_get_temp_dir() . '/mzr_qa_conc_worker.php';
+file_put_contents($workerPath, <<<PHP
+<?php
+require_once '{$root}/src/Database.php';
+require_once '{$root}/src/Helpers/view.php';
+require_once '{$root}/src/Services/AvailabilityService.php';
+require_once '{$root}/src/Services/BookingService.php';
+\$pdo = Database::getConnection();
+\$res = BookingService::createReservation(\$pdo, {$uA['id']}, 3, '{$cD1}', '{$cD2}', 2);
+echo \$res['ok'] ? 'OK:' . \$res['reservation_id'] : 'REJECTED';
+PHP
+);
+$p1 = proc_open("php \"$workerPath\"", [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pi1);
+$p2 = proc_open("php \"$workerPath\"", [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pi2);
+$o1 = trim((string)stream_get_contents($pi1[1]));
+$o2 = trim((string)stream_get_contents($pi2[1]));
+fclose($pi1[1]); fclose($pi1[2]); proc_close($p1);
+fclose($pi2[1]); fclose($pi2[2]); proc_close($p2);
+@unlink($workerPath);
+foreach ([$o1, $o2] as $oo) {
+    if (str_starts_with($oo, 'OK:')) $cleanupResIds[] = (int)substr($oo, 3);
+}
+$okCnt = (str_starts_with($o1, 'OK:') ? 1 : 0) + (str_starts_with($o2, 'OK:') ? 1 : 0);
+tc('TC-036', 'Concurrency', '2 proses paralel pesan unit 301 -> maks. 1 berhasil', $okCnt === 1, "W1=$o1, W2=$o2");
+
+// ============================================================
+// 5. PAYMENTS (CASH, TRANSFER, IDOR, VERIFY, REJECT, REFUND)
+// ============================================================
+$pay1 = PaymentService::createAttempt($pdo, (int)$resA['id'], (int)$uA['id'], 'bank_transfer_simulated', 'SIM-QA-TRF-' . time(), 'Simulasi transfer');
+tc('TC-037', 'Payment', 'Buat payment attempt transfer simulasi', $pay1['ok'], $pay1['ok'] ? "Payment ID {$pay1['payment_id']}" : ($pay1['error'] ?? 'Err'));
+
+// IDOR on payment detail
+$rIdor2 = http_call("$base/customer/payments/{$pay1['payment_id']}", 'GET', [], $cB, false);
+tc('TC-038', 'Security', 'IDOR: Customer B akses detail pembayaran A ditolak', $rIdor2['code'] === 404, "HTTP {$rIdor2['code']}");
+
+// Customer blocked from verifying payment
+$rCustPay = http_call("$base/admin/payments", 'POST', ['_csrf' => 'x', 'payment_id' => $pay1['payment_id'], 'action' => 'approve'], $cA, false);
+tc('TC-039', 'Security', 'Customer mencoba verifikasi paid ditolak HTTP 403', $rCustPay['code'] === 403, "HTTP {$rCustPay['code']}");
+
+// Admin login
+$lpAdm = http_call("$base/login", 'GET', [], $cAdm);
+$rAdmOk = http_call("$base/login", 'POST', ['_csrf' => get_csrf($lpAdm['body']), 'email' => $adminEmail, 'password' => $adminPass], $cAdm);
+tc('TC-040', 'Admin Auth', 'Login admin valid redirect ke /admin', str_contains($rAdmOk['url'], '/admin'), "URL: {$rAdmOk['url']}");
+
+// Admin reject without reason fails; approve succeeds; double payment blocked; refund works
+$rejNoReason = PaymentService::processVerification($pdo, (int)$pay1['payment_id'], 1, 'reject', '');
+tc('TC-041', 'Payment', 'Tolak pembayaran tanpa alasan ditolak', !$rejNoReason['ok'], $rejNoReason['error'] ?? '');
+
+$appPay = PaymentService::processVerification($pdo, (int)$pay1['payment_id'], 1, 'approve', 'Terverifikasi QA');
+$dupAfterPaid = PaymentService::createAttempt($pdo, (int)$resA['id'], (int)$uA['id'], 'cash_at_hotel');
+tc('TC-042', 'Payment', 'Admin verifikasi paid & percobaan bayar ganda ditolak', $appPay['ok'] && !$dupAfterPaid['ok'], 'Paid & double-pay diblokir');
+
+// ============================================================
+// 6. RESERVATION STATE MACHINE & CUSTOMER CANCEL
+// ============================================================
+$s1 = BookingService::transitionByAdmin($pdo, (int)$resA['id'], 'confirmed');
+$s2 = BookingService::transitionByAdmin($pdo, (int)$resA['id'], 'checked_in');
+$s3 = BookingService::transitionByAdmin($pdo, (int)$resA['id'], 'checked_out');
+$s4 = BookingService::transitionByAdmin($pdo, (int)$resA['id'], 'confirmed'); // invalid on final state!
+tc('TC-043', 'State Machine', 'pending->confirmed->checked_in->checked_out & tolak ubah status akhir', $s1['ok'] && $s2['ok'] && $s3['ok'] && !$s4['ok'], 'Seluruh transisi valid & final terkunci');
+
+// Customer cancel pending + cash_at_hotel test
+$canBk = BookingService::createReservation($pdo, (int)$uA['id'], 1, date('Y-m-d', strtotime('+90 days')), date('Y-m-d', strtotime('+91 days')), 1);
+if ($canBk['ok']) $cleanupResIds[] = (int)$canBk['reservation_id'];
+$cashPay = PaymentService::createAttempt($pdo, (int)$canBk['reservation_id'], (int)$uA['id'], 'cash_at_hotel');
+$canAct = BookingService::cancelByCustomer($pdo, (int)$canBk['reservation_id'], (int)$uA['id'], 'Batal QA');
+tc('TC-044', 'Customer', 'Pembayaran cash_at_hotel & pembatalan pending customer', $cashPay['ok'] && $canAct['ok'], 'Cash attempt tercatat & status jadi cancelled');
+
+// ============================================================
+// 7. ADMIN FULL CRUD (ROOM TYPES, ROOMS, AMENITIES, GALLERY, REPORTS, USERS)
+// ============================================================
+// Room Type CRUD + negative price validation + archive when referenced
+$pRt = http_call("$base/admin/room-types", 'GET', [], $cAdm);
+$rRtNeg = http_call("$base/admin/room-types", 'POST', ['_csrf' => get_csrf($pRt['body']), 'action' => 'create', 'name' => 'Bad', 'max_guests' => 0, 'base_price' => -5], $cAdm);
+tc('TC-045', 'Admin CRUD', 'Tipe kamar harga negatif/tamu 0 ditolak', str_contains($rRtNeg['body'], 'Validasi gagal'), 'Ditolak server');
+
+$pRt2 = http_call("$base/admin/room-types", 'GET', [], $cAdm);
+http_call("$base/admin/room-types", 'POST', ['_csrf' => get_csrf($pRt2['body']), 'action' => 'create', 'name' => 'QA Suite', 'slug' => 'qa-suite-tmp', 'max_guests' => 3, 'base_price' => 1400000, 'status' => 'active'], $cAdm);
+$rtId = (int)$pdo->query("SELECT id FROM room_types WHERE slug = 'qa-suite-tmp'")->fetchColumn();
+if ($rtId > 0) $cleanupRtIds[] = $rtId;
+
+// Room CRUD + duplicate room_number
+$pRm = http_call("$base/admin/rooms", 'GET', [], $cAdm);
+http_call("$base/admin/rooms", 'POST', ['_csrf' => get_csrf($pRm['body']), 'action' => 'create', 'room_number' => '909', 'room_type_id' => $rtId, 'floor_label' => 'Lantai 9', 'status' => 'active'], $cAdm);
+$rmId = (int)$pdo->query("SELECT id FROM rooms WHERE room_number = '909'")->fetchColumn();
+if ($rmId > 0) $cleanupRoomIds[] = $rmId;
+$pRmDup = http_call("$base/admin/rooms", 'GET', [], $cAdm);
+$rRmDup = http_call("$base/admin/rooms", 'POST', ['_csrf' => get_csrf($pRmDup['body']), 'action' => 'create', 'room_number' => '909', 'room_type_id' => $rtId, 'status' => 'active'], $cAdm);
+tc('TC-046', 'Admin CRUD', 'Unit kamar unik tersimpan & nomor duplikat ditolak', $rmId > 0 && str_contains($rRmDup['body'], 'sudah digunakan'), "Unit 909 ID=$rmId & duplikat ditolak");
+
+// Archive referenced room_type instead of hard delete
+$pRtDel = http_call("$base/admin/room-types", 'GET', [], $cAdm);
+http_call("$base/admin/room-types", 'POST', ['_csrf' => get_csrf($pRtDel['body']), 'action' => 'delete', 'id' => $rtId], $cAdm);
+$rtSt = (string)$pdo->query("SELECT status FROM room_types WHERE id = {$rtId}")->fetchColumn();
+tc('TC-047', 'Admin CRUD', 'Hapus tipe kamar berelasi -> diarsipkan (inactive)', $rtSt === 'inactive', "Status menjadi '$rtSt'");
+
+// Gallery Upload: valid PNG, reject .php, reject oversized >2MB
+$tmpPng = sys_get_temp_dir() . '/qa_valid.png';
+file_put_contents($tmpPng, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII='));
+$pGal = http_call("$base/admin/gallery", 'GET', [], $cAdm);
+http_call("$base/admin/gallery", 'POST', ['_csrf' => get_csrf($pGal['body']), 'action' => 'upload', 'room_type_id' => 1, 'alt_text' => 'QA PNG Valid', 'image' => new CURLFile($tmpPng, 'image/png', 'qa_valid.png')], $cAdm, true, true);
+$gRow = $pdo->query("SELECT * FROM room_images WHERE alt_text = 'QA PNG Valid' ORDER BY id DESC LIMIT 1")->fetch();
+tc('TC-048', 'Upload', 'Upload gambar PNG valid tersimpan dengan nama acak', (bool)$gRow, $gRow ? $gRow['image_path'] : 'Gagal');
+if ($gRow) {
+    delete_uploaded_image($gRow['image_path']);
+    $pdo->prepare('DELETE FROM room_images WHERE id = :id')->execute([':id' => $gRow['id']]);
+}
+
+$tmpPhp = sys_get_temp_dir() . '/qa_shell.php';
+file_put_contents($tmpPhp, '<?php echo 1; ?>');
+$pGal2 = http_call("$base/admin/gallery", 'GET', [], $cAdm);
+$rBadUp = http_call("$base/admin/gallery", 'POST', ['_csrf' => get_csrf($pGal2['body']), 'action' => 'upload', 'room_type_id' => 1, 'alt_text' => 'QA PHP', 'image' => new CURLFile($tmpPhp, 'application/x-php', 'qa_shell.php')], $cAdm, true, true);
+tc('TC-049', 'Security', 'Upload file executable .php ditolak server', str_contains($rBadUp['body'], 'Format file tidak didukung'), 'Upload .php ditolak');
+@unlink($tmpPng); @unlink($tmpPhp);
+
+// Reports: paid-only revenue & CSV export
+$rep = ReportService::getFilteredReport($pdo);
+$sumDb = (float)$pdo->query("SELECT COALESCE(SUM(amount),0) FROM payments WHERE payment_status = 'paid'")->fetchColumn();
+$rCsv = http_call("$base/admin/reports?export=csv", 'GET', [], $cAdm);
+tc('TC-050', 'Reports', 'Pendapatan hanya status paid & ekspor CSV valid', (float)$rep['summary']['total_paid_revenue'] === $sumDb && str_contains($rCsv['headers'], 'text/csv'), "Revenue Rp {$sumDb}, CSV HTTP {$rCsv['code']}");
+
+// Admin self-protection safeguard in /admin/users
+$pUsr = http_call("$base/admin/users", 'GET', [], $cAdm);
+$rSelf = http_call("$base/admin/users", 'POST', ['_csrf' => get_csrf($pUsr['body']), 'action' => 'toggle_status', 'id' => 1], $cAdm);
+$admSt = (string)$pdo->query('SELECT account_status FROM users WHERE id = 1')->fetchColumn();
+tc('TC-051', 'Admin Security', 'Admin tidak bisa menonaktifkan akun sendiri', $admSt === 'active' && str_contains($rSelf['body'], 'tidak dapat mengubah'), "Admin status tetap '$admSt'");
+
+// Logout POST destroys session
+$pDashA = http_call("$base/customer", 'GET', [], $cA);
+http_call("$base/logout", 'POST', ['_csrf' => get_csrf($pDashA['body'])], $cA);
+$rAfterOut = http_call("$base/customer", 'GET', [], $cA, false);
+tc('TC-052', 'Auth', 'POST /logout hancurkan session customer', $rAfterOut['code'] === 302 && str_contains($rAfterOut['headers'], '/login'), "Redirect HTTP {$rAfterOut['code']}");
+
+// ============================================================
+// 8. DATABASE REFERENTIAL INTEGRITY & CLEANUP
+// ============================================================
+$orpRooms = (int)$pdo->query('SELECT COUNT(*) FROM rooms r LEFT JOIN room_types rt ON rt.id = r.room_type_id WHERE rt.id IS NULL')->fetchColumn();
+$orpRes = (int)$pdo->query('SELECT COUNT(*) FROM reservations res LEFT JOIN users u ON u.id = res.user_id LEFT JOIN rooms r ON r.id = res.room_id WHERE u.id IS NULL OR r.id IS NULL')->fetchColumn();
+$orpPay = (int)$pdo->query('SELECT COUNT(*) FROM payments p LEFT JOIN reservations res ON res.id = p.reservation_id WHERE res.id IS NULL')->fetchColumn();
+tc('TC-053', 'DB Integrity', 'Nol record yatim (orphan) pada rooms, reservations, payments', ($orpRooms + $orpRes + $orpPay) === 0, "Orphans: rooms=$orpRooms, res=$orpRes, pay=$orpPay");
+
+// Cleanup temporary QA records created in this run
+foreach ($cleanupResIds as $rid) {
+    $pdo->prepare('DELETE FROM payments WHERE reservation_id = :id')->execute([':id' => $rid]);
+    $pdo->prepare('DELETE FROM reservations WHERE id = :id')->execute([':id' => $rid]);
+}
+foreach ($cleanupUserIds as $uid) {
+    $pdo->prepare('DELETE FROM users WHERE id = :id')->execute([':id' => $uid]);
+}
+foreach ($cleanupRoomIds as $rmid) {
+    $pdo->prepare('DELETE FROM rooms WHERE id = :id')->execute([':id' => $rmid]);
+}
+foreach ($cleanupRtIds as $rtid) {
+    $pdo->prepare('DELETE FROM room_types WHERE id = :id')->execute([':id' => $rtid]);
+}
+
+$pass = count(array_filter($results, fn($x) => $x['status'] === 'PASS'));
+$fail = count($results) - $pass;
+echo "\n=== FULL SYSTEM QA SUMMARY: {$pass}/" . count($results) . " PASS, {$fail} FAIL ===\n";
+
+if ($jsonOut !== '') {
+    file_put_contents($jsonOut, json_encode($results, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+}
+exit($fail > 0 ? 1 : 0);
