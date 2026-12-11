@@ -4,8 +4,8 @@
 Memastikan seluruh fungsionalitas, keamanan, integritas basis data, aturan bisnis reservasi, responsivitas lintas ukuran layar, dan kesiapan penyerahan UAS Pemrograman Web 2026 berjalan sesuai spesifikasi tanpa regresi.
 
 ## 2. Strategi & Metode Pengujian
-- **Pengujian Otomatis End-to-End & Integrasi (`tests/full_system_qa.php`):** Menjalankan 53 skenario HTTP & PDO nyata terhadap `http://localhost/mozarela/` dan `db_mozarela` (Publik, Customer, Admin, CRUD, Konkurensi 2 proses paralel, Keamanan, dan Integritas DB).
-- **Pengujian Instalasi Bersih Database:** Impor `database/schema.sql` dan `database/seed_media.sql` pada database uji bersih (`db_mozarela_qa_tmp`) lalu validasi 10 tabel InnoDB.
+- **Pengujian Otomatis End-to-End & Integrasi (`tests/full_system_qa.php`):** Menjalankan **72 skenario** HTTP & PDO nyata terhadap `http://localhost/mozarela/` dan `db_mozarela` (Publik, Customer, Worker, Admin, CRUD, Konkurensi 2 proses paralel, Remediasi Audit, Keamanan, dan Integritas DB) dengan jaminan *cleanup* pada blok `try/finally` serta kewajiban parameter kredensial CLI eksplisit.
+- **Pengujian Instalasi Bersih Database:** Impor `database/schema.sql` dan `database/seed_media.sql` pada database uji bersih (`db_mozarela_qa_tmp`) lalu validasi **12 tabel InnoDB**.
 - **Pemeriksaan Sintaks Statis:** `php -l` untuk seluruh file `.php` dan `node --check` untuk `assets/js/app.js`.
 - **Pengujian Visual, Responsivitas & Kompatibilitas Browser:** Tangkapan layar headless Chrome & Edge pada 6 ukuran layar (`375px`, `430px`, `768px`, `1024px`, `1366px`, `1920px`) serta cetak PDF (`print.css`).
 

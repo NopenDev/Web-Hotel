@@ -228,24 +228,13 @@ class PublicController
         $stmt->execute([':email' => $email]);
         $user = $stmt->fetch();
 
-        if (!$user) {
-            flash('danger', 'Email atau kata sandi tidak valid.');
+        if (!$user || !password_verify($password, (string)$user['password_hash'])) {
+            // Pesan generik seragam untuk mencegah enumerasi akun, namun tetap menyimpan email di input
+            flash('danger', 'Email atau kata sandi tidak valid. Silakan periksa kembali (alamat email tetap tersimpan).');
             render_view('public/login', [
                 'pageTitle'  => 'Masuk — ' . get_hotel_settings()['hotel_name'],
                 'metaRobots' => 'noindex, nofollow',
                 'old'        => ['email' => $email],
-                'errorField' => 'email',
-            ], 'public');
-            return;
-        }
-
-        if (!password_verify($password, (string)$user['password_hash'])) {
-            flash('danger', 'Kata sandi yang Anda masukkan tidak valid (salah). Email tetap tersimpan—silakan periksa dengan ikon mata dan ketik ulang kata sandi saja.');
-            render_view('public/login', [
-                'pageTitle'  => 'Masuk — ' . get_hotel_settings()['hotel_name'],
-                'metaRobots' => 'noindex, nofollow',
-                'old'        => ['email' => $email],
-                'errorField' => 'password',
             ], 'public');
             return;
         }

@@ -10,4 +10,5 @@ Disallow: /src/
 Disallow: /views/
 Disallow: /database/
 
+# Sesuaikan host Sitemap saat deployment ke domain produksi
 Sitemap: http://localhost/mozarela/sitemap.xml

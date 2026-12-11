@@ -67,6 +67,7 @@ class AvailabilityService
                 FROM rooms rm
                 WHERE rm.room_type_id = :rtid
                   AND rm.status = 'active'
+                  AND rm.operational_status NOT IN ('maintenance', 'cleaning')
                   AND NOT EXISTS (
                       SELECT 1
                       FROM reservations res
@@ -118,6 +119,7 @@ class AvailabilityService
                                FROM rooms rm
                                WHERE rm.room_type_id = rt.id
                                  AND rm.status = 'active'
+                                 AND rm.operational_status NOT IN ('maintenance', 'cleaning')
                                  AND NOT EXISTS (
                                      SELECT 1 FROM reservations res
                                      WHERE res.room_id = rm.id
@@ -131,7 +133,7 @@ class AvailabilityService
             $params[':check_in'] = $checkIn;
             $params[':check_out'] = $checkOut;
         } else {
-            $availSubquery = "(SELECT COUNT(rm.id) FROM rooms rm WHERE rm.room_type_id = rt.id AND rm.status = 'active')";
+            $availSubquery = "(SELECT COUNT(rm.id) FROM rooms rm WHERE rm.room_type_id = rt.id AND rm.status = 'active' AND rm.operational_status NOT IN ('maintenance', 'cleaning'))";
         }
 
         $sql = "SELECT rt.*,

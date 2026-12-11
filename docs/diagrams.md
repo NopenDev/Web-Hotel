@@ -1,6 +1,6 @@
 # Perancangan Sistem & Diagram — MozaRela
 
-Seluruh diagram di bawah ini disusun berdasarkan implementasi aktual source code PHP 8 Native (`index.php`, `src/Controllers/`, `src/Services/`) dan skema database `db_mozarela` (`database/schema.sql`, 10 tabel InnoDB pada MariaDB 10.11.16).
+Seluruh diagram di bawah ini disusun berdasarkan implementasi aktual source code PHP 8 Native (`index.php`, `src/Controllers/`, `src/Services/`) dan skema database `db_mozarela` (`database/schema.sql`, **12 tabel InnoDB** pada MariaDB 10.11.16) dengan **4 role pengguna** (`guest`, `customer`, `worker`, `admin`) dan **35 halaman/rute UI**.
 
 ---
 
@@ -54,9 +54,10 @@ flowchart TD
   D -->|Ya| F{"account_status == active?"}
   F -->|Tidak| E3["Tolak Login: Akun Nonaktif"] --> A
   F -->|Ya| G["session_regenerate_id(true) & Update last_login_at"]
-  G --> H{"Role == admin?"}
-  H -->|Ya| I["Redirect /admin"] --> Z
-  H -->|Tidak| J["Redirect /customer"] --> Z
+  G --> H{"Role Pengguna?"}
+  H -->|admin| I["Redirect /admin"] --> Z
+  H -->|worker| W["Redirect /worker"] --> Z
+  H -->|customer| J["Redirect /customer"] --> Z
 ```
 
 ### B.2 Activity Diagram — Pencarian Kamar
@@ -138,14 +139,15 @@ flowchart TD
 
 ---
 
-## D. Struktur Navigasi (29 Halaman)
+## D. Struktur Navigasi (35 Halaman — 4 Role)
 
 ```mermaid
 flowchart TD
   Root["MozaRela (/mozarela/)"]
-  Root --> Pub["Publik (8 Halaman)"]
+  Root --> Pub["Publik / Guest (8 Halaman)"]
   Root --> Cust["Customer (9 Halaman — Auth Customer)"]
-  Root --> Adm["Admin (12 Halaman — Auth Admin)"]
+  Root --> Wk["Worker / Staf Hotel (5 Halaman — Auth Worker)"]
+  Root --> Adm["Admin (13 Halaman — Auth Admin)"]
 
   Pub --> P1["/ (Beranda)"]
   Pub --> P2["/rooms & /rooms/{slug}"]
@@ -159,17 +161,23 @@ flowchart TD
   Cust --> C5["/customer/reservations & /customer/reservations/{id}"]
   Cust --> C6["/customer/profile"]
 
+  Wk --> W1["/worker (Dashboard Operasional)"]
+  Wk --> W2["/worker/arrivals (Check-In)"]
+  Wk --> W3["/worker/departures (Check-Out)"]
+  Wk --> W4["/worker/rooms (Status Kebersihan & Lapor Masalah)"]
+  Wk --> W5["/worker/profile (Profil Staf)"]
+
   Adm --> A1["/admin (Dashboard & Aksi Cepat)"]
   Adm --> A2["/admin/room-types, /admin/rooms, /admin/amenities, /admin/gallery"]
   Adm --> A3["/admin/reservations & /admin/reservations/{id}"]
   Adm --> A4["/admin/payments"]
-  Adm --> A5["/admin/customers & /admin/users"]
+  Adm --> A5["/admin/customers, /admin/workers & /admin/users"]
   Adm --> A6["/admin/reports & /admin/settings"]
 ```
 
 ---
 
-## E. Entity Relationship Diagram (ERD — 10 Tabel Aktual `db_mozarela`)
+## E. Entity Relationship Diagram (ERD — 12 Tabel Aktual `db_mozarela`)
 
 ```mermaid
 erDiagram
@@ -198,6 +206,7 @@ erDiagram
     BIGINT room_type_id FK
     VARCHAR floor_label
     ENUM status
+    ENUM operational_status
     VARCHAR notes
   }
   room_images {
@@ -262,6 +271,25 @@ erDiagram
     TIME check_in_time
     TIME check_out_time
     BIGINT updated_by FK
+  }
+  worker_activity_logs {
+    BIGINT id PK
+    BIGINT user_id FK
+    VARCHAR action_type
+    VARCHAR entity_type
+    BIGINT entity_id
+    TEXT description
+    DATETIME created_at
+  }
+  room_issue_reports {
+    BIGINT id PK
+    BIGINT room_id FK
+    BIGINT reported_by FK
+    ENUM issue_type
+    TEXT description
+    ENUM status
+    BIGINT resolved_by FK
+    TEXT admin_note
   }
 
   users ||--o{ reservations : "membuat"

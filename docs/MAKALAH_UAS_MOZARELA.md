@@ -49,7 +49,7 @@ Penyusunan sistem dan makalah ini melalui tahapan analisis permasalahan, analisi
 - **Gambar 3.1** Use Case Diagram Sistem MozaRela (`docs/diagrams.md`)
 - **Gambar 3.2** Activity Diagram Proses Reservasi & Alokasi Unit (`docs/diagrams.md`)
 - **Gambar 3.3** Flowchart Sistem Keseluruhan (`docs/diagrams.md`)
-- **Gambar 3.4** Entity Relationship Diagram (ERD) 10 Tabel `db_mozarela` (`docs/diagrams.md`)
+- **Gambar 3.4** Entity Relationship Diagram (ERD) 12 Tabel `db_mozarela` (`docs/diagrams.md`)
 - **Gambar 4.1** Tampilan Beranda Publik Desktop 1366px (`docs/screenshots/01_home_desktop_1366.png`)
 - **Gambar 4.2** Tampilan Katalog Kamar (`docs/screenshots/02_rooms_catalog_1366.png`)
 - **Gambar 4.3** Tampilan Detail Kamar dengan Galeri Thumbnail (`docs/screenshots/03_room_detail_1366.png`)
@@ -62,8 +62,8 @@ Penyusunan sistem dan makalah ini melalui tahapan analisis permasalahan, analisi
 
 - **Tabel 3.1** Analisis Hak Akses Pengguna
 - **Tabel 3.2** Kebutuhan Perangkat Keras dan Perangkat Lunak
-- **Tabel 3.3** Struktur 10 Tabel Database `db_mozarela`
-- **Tabel 4.1** Ringkasan Pengujian Black Box Testing (54 Skenario)
+- **Tabel 3.3** Struktur 12 Tabel Database `db_mozarela`
+- **Tabel 4.1** Ringkasan Pengujian Black Box & Full System QA (82 Skenario)
 
 ---
 
@@ -89,7 +89,7 @@ Bagaimana merancang, mengimplementasikan, dan menguji Sistem Informasi Pemesanan
 5. Pajak dan *service charge* belum diterapkan; identitas dan foto hotel yang disertakan merupakan aset demonstrasi yang dapat diubah melalui menu Pengaturan Hotel dan Galeri Foto.
 
 ### 1.5 Tujuan Penelitian
-1. Membangun aplikasi web pemesanan hotel MozaRela yang mencakup 29 halaman (8 publik, 9 pelanggan, 12 admin) serta 10 fitur minimum UAS.
+1. Membangun aplikasi web pemesanan hotel MozaRela yang mencakup 35 halaman/rute UI (8 publik, 9 customer, 5 worker, 13 admin — melampaui baseline 29 halaman) serta 10 fitur minimum UAS.
 2. Menerapkan aturan bisnis reservasi yang akurat di sisi server (validasi tanggal, kapasitas, pencegahan *double booking* dengan transaksi & `FOR UPDATE`, *price snapshot*, dan *state machine* status).
 3. Menghasilkan dokumentasi analisis, perancangan UML/ERD, serta hasil pengujian Black Box yang jujur dan terverifikasi.
 
@@ -170,18 +170,18 @@ Berdasarkan identifikasi masalah pada Bab I, sistem pemesanan hotel harus mengga
 | **Admin (`admin`)** | Mengakses Dashboard Admin (`/admin`), CRUD tipe/unit kamar, fasilitas, galeri, memproses reservasi, memverifikasi pembayaran, mengelola Customer & Worker (`/admin/workers`), menindaklanjuti laporan masalah kamar, melihat/ekspor/cetak laporan, dan mengatur profil hotel |
 
 ### 3.4 Perancangan Use Case Diagram
-Rancangan lengkap *Use Case Diagram* dengan 3 aktor (*Pengunjung Publik*, *Customer*, *Admin*) terdokumentasi pada **Gambar 3.1** di `docs/diagrams.md` Bagian A.
+Rancangan lengkap *Use Case Diagram* dengan 4 aktor/role (*Pengunjung/Guest*, *Customer*, *Worker/Staf Hotel*, *Admin*) terdokumentasi pada **Gambar 3.1** di `docs/diagrams.md` Bagian A.
 
 ### 3.5 Perancangan Activity Diagram
 Lima *Activity Diagram* utama (Login, Pencarian Kamar, Reservasi Kamar dengan `FOR UPDATE`, Pembayaran Simulasi, dan Pengelolaan Reservasi Admin) terdokumentasi pada **Gambar 3.2** di `docs/diagrams.md` Bagian B.
 
 ### 3.6 Perancangan Flowchart
-Flowchart alur sistem *end-to-end* dari pengunjung membuka situs hingga pelaporan admin serta peta navigasi 29 halaman terdokumentasi pada **Gambar 3.3** di `docs/diagrams.md` Bagian C dan D.
+Flowchart alur sistem *end-to-end* dari pengunjung membuka situs hingga pelaporan admin serta peta navigasi 35 halaman (4 role) terdokumentasi pada **Gambar 3.3** di `docs/diagrams.md` Bagian C dan D.
 
 ### 3.7 Perancangan Database
 Database diberi nama **`db_mozarela`** dengan charset `utf8mb4_unicode_ci` dan engine **InnoDB**.
 
-**Tabel 3.3 — Struktur 10 Tabel Database `db_mozarela`**
+**Tabel 3.3 — Struktur 12 Tabel Database `db_mozarela`**
 
 | No. | Nama Tabel | Primary Key | Foreign Key / Relasi | Fungsi Utama |
 |---:|---|---|---|---|
@@ -199,7 +199,7 @@ Database diberi nama **`db_mozarela`** dengan charset `utf8mb4_unicode_ci` dan e
 | 12 | `room_issue_reports` | `id` | `room_id -> rooms.id`, `reported_by` & `resolved_by -> users.id` | Laporan masalah kebersihan/kerusakan kamar dari Worker dan tindak lanjut Admin |
 
 ### 3.8 Perancangan ERD
-Diagram ERD 10 tabel aktual beserta atribut kunci dan kardinalitas terdokumentasi pada **Gambar 3.4** di `docs/diagrams.md` Bagian E.
+Diagram ERD 12 tabel aktual beserta atribut kunci dan kardinalitas terdokumentasi pada **Gambar 3.4** di `docs/diagrams.md` Bagian E.
 
 ### 3.9 Perancangan Antarmuka Website
 Antarmuka menerapkan konsep **Modern Boutique Hotel** dengan palet warna **Earthy** (`assets/css/tokens.css`): Warm Ivory (`#FAF7F2`), Sand Beige (`#F1EAE0`), Earth Brown (`#7C583B`), Deep Olive (`#2F3E34`), dan Charcoal (`#23211E`), dipadukan tipografi `Lora` (heading editorial) dan `DM Sans` (antarmuka) serta desain berorientasi fotografi (12 foto lokal unik).
@@ -239,26 +239,27 @@ Tangkapan layar aktual hasil implementasi tersedia pada direktori `docs/screensh
 6. `06_home_mobile_375.png` & `07_rooms_tablet_768.png` — Verifikasi tampilan responsif mobile 375px & tablet 768px.
 7. `08_print_preview_room_detail.pdf` — Bukti cetak menggunakan `print.css`.
 
-### 4.7 Pengujian Black Box Testing
-Pengujian Black Box dilakukan ulang pasca-redesign pada **2026-12-09** terhadap 54 skenario (`BB-001` s/d `BB-054`) yang terdokumentasi lengkap pada `docs/black-box-test-cases.md`.
+### 4.7 Pengujian Black Box & Full System QA
+Pengujian Black Box inti (`docs/black-box-test-cases.md`) dan Full System QA terotomatisasi (`tests/full_system_qa.php`, `docs/testing/test-results.md`) dijalankan ulang pasca-remediasi audit pada **2026-12-11** mencakup **82 skenario** (72 skenario otomatis HTTP/PDO lintas 4 role + 6 viewport responsif + 1 kompatibilitas Microsoft Edge + 1 clean DB install & lint + 1 `BLOCKED` Firefox + 1 `NOT TESTED` GUI manual).
 
 ### 4.8 Hasil Pengujian Sistem
 
-**Tabel 4.1 — Ringkasan Hasil Pengujian Black Box (2026-12-09)**
+**Tabel 4.1 — Ringkasan Hasil Pengujian Full System QA & Black Box (2026-12-11)**
 
-| Kelompok Pengujian | Jumlah Skenario | PASS | FAIL | PENDING |
+| Kelompok Pengujian | Total | PASS | FAIL | BLOCKED / NOT TESTED |
 |---|---:|---:|---:|---:|
-| Autentikasi, Otorisasi, Ownership & Profil (BB-001 s/d BB-012) | 12 | 12 | 0 | 0 |
-| CRUD Master Kamar, Fasilitas & Upload Galeri (BB-013 s/d BB-022) | 10 | 10 | 0 | 0 |
-| Pencarian, Reservasi, Konkurensi & State Machine (BB-023 s/d BB-038) | 16 | 16 | 0 | 0 |
-| Pembayaran Simulasi & Verifikasi Admin (BB-039 s/d BB-043) | 5 | 5 | 0 | 0 |
-| Laporan, Ekspor CSV & Print Stylesheet (BB-044 s/d BB-047) | 4 | 4 | 0 | 0 |
-| Keamanan CSRF, XSS & SQL Injection (BB-048 s/d BB-050) | 3 | 3 | 0 | 0 |
-| Responsivitas & Interaksi UI (BB-051 s/d BB-054) | 4 | 2 | 0 | 2 |
-| **Total** | **54** | **52** | **0** | **2** |
+| Public Pages, SEO, Routing, `.htaccess` & Aset (`TC-001` s/d `TC-013`) | 13 | 13 | 0 | 0 |
+| Pencarian, Validasi, Auth, CSRF, SQLi, XSS & RBAC (`TC-014` s/d `TC-028`) | 15 | 15 | 0 | 0 |
+| Reservasi, Snapshot Atomik, Expiration, IDOR & Konkurensi (`TC-029` s/d `TC-036`) | 8 | 8 | 0 | 0 |
+| Pembayaran Simulasi, State Machine, Admin CRUD, Upload & Laporan (`TC-037` s/d `TC-053`) | 17 | 17 | 0 | 0 |
+| Multi-Role RBAC (4 Role) & E2E Operasional Worker (`TC-054` s/d `TC-068`) | 15 | 15 | 0 | 0 |
+| Remediasi Audit (Cleaning, Double-Paid, Occupied Guard, CSV Injection: `TC-069`–`TC-072`) | 4 | 4 | 0 | 0 |
+| Responsivitas 6 Viewport, Edge, Clean DB Import 12 Tabel (`RV-01`–`RV-06`, `CP-EDGE`, `DB-CLEAN`) | 8 | 8 | 0 | 0 |
+| Kompatibilitas Firefox (`CP-FF`) & Klik Manual GUI (`GUI-MANUAL`) | 2 | 0 | 0 | 1 BLOCKED, 1 NOT TESTED |
+| **Total** | **82** | **80** | **0** | **1 BLOCKED, 1 NOT TESTED** |
 
 ### 4.9 Pembahasan
-Seluruh 52 skenario fungsional, keamanan, konkurensi (`BB-031` uji 2 proses paralel pada unit 301 menghasilkan tepat 1 reservasi sukses dan 0 *double booking*), cetak PDF (`BB-047`), dan responsivitas (`BB-051`, `BB-052`) dinyatakan **PASS** dengan 0 error PHP lint. Dua skenario (`BB-053` dan `BB-054`) tetap dicatat **PENDING** secara jujur menunggu klik interaktif manual penuh oleh penguji pada browser aktif.
+Seluruh **80 skenario yang dieksekusi** (tingkat eksekusi **97,6%**, tingkat kelulusan skenario tereksekusi **100,0%**) dinyatakan **PASS** dengan 0 error pada 60 file PHP (`php -l`) dan 0 error sintaks JavaScript (`node --check`). Pengujian konkurensi (`TC-036`) membuktikan 2 proses paralel pada unit 301 menghasilkan tepat 1 reservasi sukses (0 *double booking*), dan 4 skenario remediasi audit (`TC-069`–`TC-072`) memverifikasi pemblokiran kamar `cleaning`, penolakan verifikasi pembayaran ganda, perlindungan kamar berpenghuni (`occupied`), serta sanitasi *CSV formula injection*. Dua skenario (`CP-FF` dan `GUI-MANUAL`) tetap dicatat jujur sebagai `BLOCKED` dan `NOT TESTED`.
 
 ---
 
@@ -266,11 +267,11 @@ Seluruh 52 skenario fungsional, keamanan, konkurensi (`BB-031` uji 2 proses para
 
 ### 5.1 Kesimpulan
 1. Sistem Informasi Pemesanan Hotel MozaRela berhasil dirancang, diimplementasikan, dan di-redesign dengan konsep *Modern Boutique Hotel (Earthy Palette)* menggunakan PHP 8 Native (PDO), MariaDB 10.11.16 InnoDB, HTML5, CSS3, JavaScript, dan Bootstrap 5 lokal.
-2. Seluruh 29 halaman dan 10 fitur minimum UAS berjalan terintegrasi tanpa merusak backend maupun skema 10 tabel database.
-3. Pengujian Black Box pasca-redesign mencatat **52 PASS, 0 FAIL, dan 2 PENDING** dengan bukti tangkapan layar aktual.
+2. Seluruh **35 halaman/rute UI** lintas **4 role** (`guest`, `customer`, `worker`, `admin`), 10 fitur minimum UAS, dan **12 tabel database InnoDB** berjalan terintegrasi dengan transaksi atomik `FOR UPDATE` serta perlindungan keamanan berlapis.
+3. Pengujian Full System QA & Black Box mencatat **80 PASS, 0 FAIL, 1 BLOCKED (Firefox), dan 1 NOT TESTED (GUI manual)** dengan bukti log CLI dan tangkapan layar aktual.
 
 ### 5.2 Saran
-1. Melengkapi pengujian klik manual interaktif (`BB-053` dan `BB-054`) serta mengganti data/foto demonstrasi dengan data resmi properti melalui menu Pengaturan Hotel dan Galeri Foto sebelum penggunaan produksi.
+1. Melengkapi pengujian klik manual interaktif (`GUI-MANUAL`) serta uji pada browser Mozilla Firefox (`CP-FF`), dan mengganti data/foto demonstrasi dengan data resmi properti melalui menu Pengaturan Hotel dan Galeri Foto sebelum penggunaan produksi.
 2. Menambahkan notifikasi email konfirmasi otomatis apabila di masa depan sistem di-deploy ke server produksi dengan konfigurasi SMTP dan HTTPS.
 
 ---

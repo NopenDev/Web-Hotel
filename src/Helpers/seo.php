@@ -4,7 +4,18 @@ declare(strict_types=1);
 function absolute_url(string $path = ''): string
 {
     $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    $rawHost = strtolower(trim((string)($_SERVER['HTTP_HOST'] ?? 'localhost')));
+    $allowed = (array)app_config('allowed_hosts', ['localhost', '127.0.0.1']);
+
+    $host = 'localhost';
+    if (preg_match('/^([a-z0-9.\-]+)(?::(\d{1,5}))?$/', $rawHost, $m)) {
+        $hostname = $m[1];
+        $port = isset($m[2]) ? ':' . $m[2] : '';
+        if (in_array($hostname, $allowed, true)) {
+            $host = $hostname . $port;
+        }
+    }
+
     return $scheme . '://' . $host . url($path);
 }
 
@@ -16,6 +27,19 @@ function build_hotel_json_ld(array $settings, array $facilities = []): array
             ? absolute_url('/assets/img/hero-lobby.png')
             : absolute_url('/assets/img/placeholders/hotel-hero-placeholder.svg'));
 
+    $priceRange = null;
+    try {
+        $pdo = Database::getConnection();
+        $row = $pdo->query("SELECT MIN(base_price) AS min_p, MAX(base_price) AS max_p FROM room_types WHERE status = 'active'")->fetch();
+        if ($row && $row['min_p'] !== null && $row['max_p'] !== null) {
+            $minFmt = 'IDR ' . number_format((float)$row['min_p'], 0, ',', '.');
+            $maxFmt = 'IDR ' . number_format((float)$row['max_p'], 0, ',', '.');
+            $priceRange = ($minFmt === $maxFmt) ? $minFmt : ($minFmt . ' - ' . $maxFmt);
+        }
+    } catch (Throwable) {
+        $priceRange = null;
+    }
+
     $schema = [
         '@context'    => 'https://schema.org',
         '@type'       => 'Hotel',
@@ -23,8 +47,10 @@ function build_hotel_json_ld(array $settings, array $facilities = []): array
         'description' => $settings['description'] ?: ($settings['tagline'] ?: 'Hotel butik bernuansa warm minimalist dengan reservasi kamar langsung.'),
         'url'         => absolute_url('/'),
         'image'       => $heroPath,
-        'priceRange'  => 'IDR 850.000 - IDR 1.850.000',
     ];
+    if ($priceRange !== null) {
+        $schema['priceRange'] = $priceRange;
+    }
 
     if (!empty($settings['phone'])) {
         $schema['telephone'] = $settings['phone'];

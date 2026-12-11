@@ -3,7 +3,8 @@ declare(strict_types=1);
 
 /**
  * MozaRela Full System QA Automation Suite (Re-runnable CLI)
- * Usage: php tests/full_system_qa.php --admin-email=admin@mozarela.com --admin-pass=12345678
+ * Usage: php tests/full_system_qa.php --admin-email=<email> --admin-pass=<password> [--base-url=http://localhost/mozarela] [--json-out=path.json]
+ * Catatan: Jalankan hanya pada database pengujian/lokal, bukan produksi.
  */
 if (PHP_SAPI !== 'cli') {
     http_response_code(403);
@@ -22,11 +23,17 @@ require_once $root . '/src/Services/PaymentService.php';
 require_once $root . '/src/Services/ReportService.php';
 require_once $root . '/src/Services/WorkerService.php';
 
-$opts = getopt('', ['base-url::', 'admin-email::', 'admin-pass::', 'json-out::']);
+$opts = getopt('', ['base-url::', 'admin-email:', 'admin-pass:', 'json-out::']);
 $base = rtrim((string)($opts['base-url'] ?? 'http://localhost/mozarela'), '/');
-$adminEmail = (string)($opts['admin-email'] ?? 'admin@mozarela.com');
-$adminPass = (string)($opts['admin-pass'] ?? '12345678');
+$adminEmail = trim((string)($opts['admin-email'] ?? ''));
+$adminPass = (string)($opts['admin-pass'] ?? '');
 $jsonOut = (string)($opts['json-out'] ?? '');
+
+if ($adminEmail === '' || $adminPass === '') {
+    fwrite(STDERR, "ERROR: --admin-email dan --admin-pass wajib diberikan secara eksplisit (tidak ada kredensial default tertanam).\n");
+    fwrite(STDERR, "Contoh: php tests/full_system_qa.php --admin-email=admin@example.com --admin-pass=YourPassword\n");
+    exit(2);
+}
 
 $pdo = Database::getConnection();
 $results = [];
@@ -88,6 +95,17 @@ $cleanupRoomIds = [];
 $cleanupRtIds = [];
 $cleanupAmIds = [];
 $cleanupFacIds = [];
+$cleanupIssueIds = [];
+$cWk = sys_get_temp_dir() . '/mzr_qa_wk.cookie';
+@unlink($cWk);
+$uW = null;
+$wkRoomId = 0;
+
+// Snapshot nilai awal untuk jaminan pemulihan pada blok finally
+$origRt3Price = (float)$pdo->query('SELECT base_price FROM room_types WHERE id = 3')->fetchColumn();
+$origRoom301 = $pdo->query("SELECT id, status, operational_status FROM rooms WHERE room_number = '301' LIMIT 1")->fetch();
+
+try {
 
 // ============================================================
 // 1. PUBLIC PAGES, SEO & ACCESS CONTROL ON INTERNAL DIRS
@@ -445,9 +463,6 @@ tc('TC-052', 'Auth', 'POST /logout hancurkan session customer', $rAfterOut['code
 // ============================================================
 // 8. MULTI-ROLE RBAC & END-TO-END WORKER WORKFLOW (TC-054..TC-068)
 // ============================================================
-$cWk = sys_get_temp_dir() . '/mzr_qa_wk.cookie';
-@unlink($cWk);
-$cleanupIssueIds = [];
 
 // TC-054: Guest blocked from /worker (redirect /login)
 $rGWk = http_call("$base/worker", 'GET', [], null, false);
@@ -539,35 +554,98 @@ $rWAfterOut = http_call("$base/worker", 'GET', [], $cWk, false);
 tc('TC-068', 'Worker Auth', 'POST /logout hancurkan session Worker', $rWAfterOut['code'] === 302 && str_contains($rWAfterOut['headers'], '/login'), "Redirect HTTP {$rWAfterOut['code']}");
 
 // ============================================================
-// 9. DATABASE REFERENTIAL INTEGRITY & CLEANUP
+// 8B. AUDIT REMEDIATION TESTS (TC-069..TC-072)
+// ============================================================
+// TC-069: Operational status 'cleaning' excludes room from AvailabilityService & BookingService
+$pdo->exec("UPDATE rooms SET operational_status = 'cleaning' WHERE room_number = '301'");
+$clnD1 = date('Y-m-d', strtotime('+115 days'));
+$clnD2 = date('Y-m-d', strtotime('+117 days'));
+$availCln = AvailabilityService::countAvailableUnits($pdo, 3, $clnD1, $clnD2);
+$bkCln = BookingService::createReservation($pdo, (int)$uA['id'], 3, $clnD1, $clnD2, 2);
+$pdo->exec("UPDATE rooms SET operational_status = 'available' WHERE room_number = '301'");
+tc('TC-069', 'Audit Rules', 'Kamar berstatus cleaning tidak tersedia & ditolak BookingService', $availCln === 0 && !$bkCln['ok'], "avail=$availCln, book_ok=" . ($bkCln['ok'] ? '1' : '0'));
+
+// TC-070: Two pre-created payment attempts -> approving #1 succeeds, approving #2 is rejected
+$dpBk = BookingService::createReservation($pdo, (int)$uA['id'], 1, date('Y-m-d', strtotime('+120 days')), date('Y-m-d', strtotime('+122 days')), 2);
+if ($dpBk['ok']) {
+    $cleanupResIds[] = (int)$dpBk['reservation_id'];
+    $pa1 = PaymentService::createAttempt($pdo, (int)$dpBk['reservation_id'], (int)$uA['id'], 'bank_transfer_simulated', 'SIM-QA-DP1-' . time(), 'Attempt 1');
+    $pa2 = PaymentService::createAttempt($pdo, (int)$dpBk['reservation_id'], (int)$uA['id'], 'bank_transfer_simulated', 'SIM-QA-DP2-' . time(), 'Attempt 2');
+    $v1 = ($pa1['ok']) ? PaymentService::processVerification($pdo, (int)$pa1['payment_id'], 1, 'approve', 'Approve #1') : ['ok' => false];
+    $v2 = ($pa2['ok']) ? PaymentService::processVerification($pdo, (int)$pa2['payment_id'], 1, 'approve', 'Approve #2') : ['ok' => true];
+    tc('TC-070', 'Audit Payment', 'Dua payment attempt: verifikasi kedua ditolak setelah pertama paid', $v1['ok'] && !$v2['ok'], 'v1=' . ($v1['ok'] ? 'OK' : 'FAIL') . ', v2=' . ($v2['ok'] ? 'OK' : 'REJECTED'));
+} else {
+    tc('TC-070', 'Audit Payment', 'Dua payment attempt: verifikasi kedua ditolak setelah pertama paid', false, 'Gagal membuat reservasi uji');
+}
+
+// TC-071: Worker cannot manually mark occupied room with active checked_in reservation as available
+$occBk = BookingService::createReservation($pdo, (int)$uA['id'], 1, date('Y-m-d', strtotime('+130 days')), date('Y-m-d', strtotime('+132 days')), 2);
+if ($occBk['ok']) {
+    $cleanupResIds[] = (int)$occBk['reservation_id'];
+    BookingService::transitionByAdmin($pdo, (int)$occBk['reservation_id'], 'confirmed', null, 1);
+    BookingService::transitionByAdmin($pdo, (int)$occBk['reservation_id'], 'checked_in', null, 1);
+    $occRoomId = (int)$pdo->query("SELECT room_id FROM reservations WHERE id = {$occBk['reservation_id']}")->fetchColumn();
+    $blockOp = WorkerService::updateRoomOperationalStatus($pdo, $occRoomId, 'available', (int)$uW['id']);
+    BookingService::transitionByAdmin($pdo, (int)$occBk['reservation_id'], 'checked_out', null, 1);
+    $pdo->prepare("UPDATE rooms SET operational_status = 'available' WHERE id = :id")->execute([':id' => $occRoomId]);
+    tc('TC-071', 'Audit Ops', 'Ubah status operasional kamar occupied berpenghuni ke available ditolak', !$blockOp['ok'], $blockOp['ok'] ? 'Lolos' : ($blockOp['error'] ?? 'Ditolak'));
+} else {
+    tc('TC-071', 'Audit Ops', 'Ubah status operasional kamar occupied berpenghuni ke available ditolak', false, 'Gagal membuat reservasi uji');
+}
+
+// TC-072: CSV export neutralizes formula injection (=SUM(1,2) -> '=SUM(1,2))
+$csvEmail = 'qa_csv_' . time() . '@test.local';
+$pdo->prepare("INSERT INTO users (full_name, email, password_hash, role, account_status) VALUES ('=SUM(1,2)', :e, :h, 'customer', 'active')")
+    ->execute([':e' => $csvEmail, ':h' => password_hash('QaPassword123!', PASSWORD_DEFAULT)]);
+$csvUid = (int)$pdo->lastInsertId();
+$cleanupUserIds[] = $csvUid;
+$csvBk = BookingService::createReservation($pdo, $csvUid, 1, date('Y-m-d', strtotime('+140 days')), date('Y-m-d', strtotime('+141 days')), 1);
+if ($csvBk['ok']) $cleanupResIds[] = (int)$csvBk['reservation_id'];
+$rCsvSafe = http_call("$base/admin/reports?export=csv", 'GET', [], $cAdm);
+tc('TC-072', 'Audit Security', 'Ekspor CSV menetralkan formula injection (=SUM(1,2) -> \'=SUM(1,2))', str_contains($rCsvSafe['body'], "'=SUM(1,2)"), str_contains($rCsvSafe['body'], "'=SUM(1,2)") ? 'Formula dinetralkan dengan prefix apostrof' : 'Formula tidak dinetralkan');
+
+// ============================================================
+// 9. DATABASE REFERENTIAL INTEGRITY
 // ============================================================
 $orpRooms = (int)$pdo->query('SELECT COUNT(*) FROM rooms r LEFT JOIN room_types rt ON rt.id = r.room_type_id WHERE rt.id IS NULL')->fetchColumn();
 $orpRes = (int)$pdo->query('SELECT COUNT(*) FROM reservations res LEFT JOIN users u ON u.id = res.user_id LEFT JOIN rooms r ON r.id = res.room_id WHERE u.id IS NULL OR r.id IS NULL')->fetchColumn();
 $orpPay = (int)$pdo->query('SELECT COUNT(*) FROM payments p LEFT JOIN reservations res ON res.id = p.reservation_id WHERE res.id IS NULL')->fetchColumn();
 tc('TC-053', 'DB Integrity', 'Nol record yatim (orphan) pada rooms, reservations, payments', ($orpRooms + $orpRes + $orpPay) === 0, "Orphans: rooms=$orpRooms, res=$orpRes, pay=$orpPay");
 
-// Cleanup temporary QA records created in this run
-foreach ($cleanupIssueIds as $iid) {
-    $pdo->prepare('DELETE FROM room_issue_reports WHERE id = :id')->execute([':id' => $iid]);
+} finally {
+    // Guaranteed cleanup even if an exception or fatal test error occurs
+    foreach ($cleanupIssueIds as $iid) {
+        $pdo->prepare('DELETE FROM room_issue_reports WHERE id = :id')->execute([':id' => $iid]);
+    }
+    if (!empty($uW['id'])) {
+        $pdo->prepare('DELETE FROM worker_activity_logs WHERE user_id = :id')->execute([':id' => $uW['id']]);
+    }
+    $pdo->prepare("DELETE FROM worker_activity_logs WHERE description LIKE '%QA%' OR description LIKE '%masalah #%' OR action_type LIKE 'admin_status_%'")->execute();
+    foreach ($cleanupResIds as $rid) {
+        $pdo->prepare('DELETE FROM payments WHERE reservation_id = :id')->execute([':id' => $rid]);
+        $pdo->prepare('DELETE FROM reservations WHERE id = :id')->execute([':id' => $rid]);
+    }
+    foreach ($cleanupUserIds as $uid) {
+        $pdo->prepare('DELETE FROM users WHERE id = :id')->execute([':id' => $uid]);
+    }
+    foreach ($cleanupRoomIds as $rmid) {
+        $pdo->prepare('DELETE FROM rooms WHERE id = :id')->execute([':id' => $rmid]);
+    }
+    foreach ($cleanupRtIds as $rtid) {
+        $pdo->prepare('DELETE FROM room_types WHERE id = :id')->execute([':id' => $rtid]);
+    }
+    if ($wkRoomId > 0) {
+        $pdo->prepare("UPDATE rooms SET operational_status = 'available' WHERE id = :id")->execute([':id' => $wkRoomId]);
+    }
+    if ($origRt3Price > 0) {
+        $pdo->prepare('UPDATE room_types SET base_price = :p WHERE id = 3')->execute([':p' => $origRt3Price]);
+    }
+    if ($origRoom301) {
+        $pdo->prepare('UPDATE rooms SET status = :s, operational_status = :op WHERE id = :id')
+            ->execute([':s' => $origRoom301['status'], ':op' => $origRoom301['operational_status'], ':id' => $origRoom301['id']]);
+    }
+    @unlink($cA); @unlink($cB); @unlink($cAdm); @unlink($cWk);
 }
-if ($uW) {
-    $pdo->prepare('DELETE FROM worker_activity_logs WHERE user_id = :id')->execute([':id' => $uW['id']]);
-}
-$pdo->prepare("DELETE FROM worker_activity_logs WHERE description LIKE '%QA%' OR description LIKE '%masalah #%'")->execute();
-foreach ($cleanupResIds as $rid) {
-    $pdo->prepare('DELETE FROM payments WHERE reservation_id = :id')->execute([':id' => $rid]);
-    $pdo->prepare('DELETE FROM reservations WHERE id = :id')->execute([':id' => $rid]);
-}
-foreach ($cleanupUserIds as $uid) {
-    $pdo->prepare('DELETE FROM users WHERE id = :id')->execute([':id' => $uid]);
-}
-foreach ($cleanupRoomIds as $rmid) {
-    $pdo->prepare('DELETE FROM rooms WHERE id = :id')->execute([':id' => $rmid]);
-}
-foreach ($cleanupRtIds as $rtid) {
-    $pdo->prepare('DELETE FROM room_types WHERE id = :id')->execute([':id' => $rtid]);
-}
-$pdo->exec("UPDATE rooms SET operational_status = 'available' WHERE id = {$wkRoomId}");
 
 $pass = count(array_filter($results, fn($x) => $x['status'] === 'PASS'));
 $fail = count($results) - $pass;

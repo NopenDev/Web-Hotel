@@ -1,9 +1,9 @@
 # Laporan Pengujian Black Box Testing — MozaRela (Pasca-Redesign)
 
-- **Tanggal Eksekusi Ulang:** 2026-12-09 (WIB)
-- **Lingkungan Uji:** Windows, XAMPP Apache + PHP 8.5.12 + MariaDB 10.11.16 (InnoDB, `db_mozarela`), Headless Edge/Chrome
+- **Tanggal Eksekusi Ulang Terakhir:** 2026-12-11 (WIB)
+- **Lingkungan Uji:** Windows, XAMPP Apache + PHP 8.5.12 + MariaDB 10.11.16 (InnoDB, `db_mozarela` — 12 tabel), Headless Chrome/Edge
 - **URL Target:** `http://localhost/mozarela/`
-- **Ringkasan Hasil:** **52 PASS**, **0 FAIL**, **2 PENDING** *(uji klik interaktif manual penuh seluruh ikon & transisi UI state di browser aktif)*
+- **Ringkasan Hasil Black Box Inti (54 Skenario):** **52 PASS**, **0 FAIL**, **2 PENDING** *(uji klik interaktif manual penuh di browser GUI & Firefox tidak terpasang)* — **Diperluas menjadi 82 Skenario Full System QA (80 PASS, 0 FAIL, 1 BLOCKED, 1 NOT TESTED)** termasuk 15 skenario Multi-Role/Worker dan 4 skenario remediasi audit di [docs/testing/test-results.md](testing/test-results.md).
 
 | ID | Fitur | Skenario | Data Input | Hasil yang Diharapkan | Hasil Aktual | Status | Bukti Screenshot / Log |
 |---|---|---|---|---|---|---|---|

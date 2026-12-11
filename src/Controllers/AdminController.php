@@ -457,12 +457,12 @@ class AdminController
 
     public static function reservationStatusSubmit(PDO $pdo, int $id): void
     {
-        require_role('admin');
+        $admin = require_role('admin');
         verify_csrf();
         $target = trim((string)($_POST['target_status'] ?? ''));
         $reason = isset($_POST['reason']) ? trim((string)$_POST['reason']) : null;
 
-        $res = BookingService::transitionByAdmin($pdo, $id, $target, $reason);
+        $res = BookingService::transitionByAdmin($pdo, $id, $target, $reason, (int)$admin['id']);
         if (!$res['ok']) {
             flash('danger', $res['error']);
         } else {
@@ -710,22 +710,26 @@ class AdminController
         $report = ReportService::getFilteredReport($pdo, $dateFrom ?: null, $dateTo ?: null, $status ?: null, $rtId > 0 ? $rtId : null);
 
         if (($_GET['export'] ?? '') === 'csv') {
+            $csvSafe = static function ($val): string {
+                $str = (string)$val;
+                return preg_match('/^[=+\-@\t\r]/', $str) ? ("'" . $str) : $str;
+            };
             header('Content-Type: text/csv; charset=utf-8');
             header('Content-Disposition: attachment; filename="laporan_mozarela_' . date('Ymd_His') . '.csv"');
             $out = fopen('php://output', 'w');
             fputcsv($out, ['Kode Booking', 'Pelanggan', 'Email', 'Tipe Kamar', 'Unit', 'Check-In', 'Check-Out', 'Status', 'Total Tagihan', 'Dibayar (Paid)']);
             foreach ($report['rows'] as $row) {
                 fputcsv($out, [
-                    $row['booking_code'],
-                    $row['customer_name'],
-                    $row['customer_email'],
-                    $row['room_type_name'],
-                    $row['room_number'],
-                    $row['check_in'],
-                    $row['check_out'],
-                    $row['status'],
-                    $row['total_price'],
-                    $row['paid_amount'],
+                    $csvSafe($row['booking_code']),
+                    $csvSafe($row['customer_name']),
+                    $csvSafe($row['customer_email']),
+                    $csvSafe($row['room_type_name']),
+                    $csvSafe($row['room_number']),
+                    $csvSafe($row['check_in']),
+                    $csvSafe($row['check_out']),
+                    $csvSafe($row['status']),
+                    $csvSafe($row['total_price']),
+                    $csvSafe($row['paid_amount']),
                 ]);
             }
             fclose($out);

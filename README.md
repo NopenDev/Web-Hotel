@@ -71,8 +71,13 @@ Buka browser dan kunjungi:
 3. Registrasi publik selalu menetapkan peran `customer` di server. Setelah mendaftar, masuk melalui `/login` untuk mengakses `http://localhost/mozarela/customer`.
 
 ## 12. Menjalankan Pengujian
-- **Lint PHP:** `Get-ChildItem -Recurse -Filter *.php | ForEach-Object { php -l $_.FullName }`
-- **Hasil Black Box Testing (54 Skenario):** Lihat [docs/black-box-test-cases.md](docs/black-box-test-cases.md) beserta bukti tangkapan layar di `docs/screenshots/`.
+- **Lint PHP (60 file):** `Get-ChildItem -Recurse -Filter *.php | ForEach-Object { php -l $_.FullName }`
+- **Lint JavaScript:** `node --check assets/js/app.js`
+- **Full System QA Automation (72 Skenario CLI — jalankan hanya di DB lokal/uji):**
+  ```powershell
+  php tests\full_system_qa.php --admin-email=<email_admin> --admin-pass=<password_admin>
+  ```
+- **Laporan QA & Black Box Testing (82 Skenario: 80 PASS, 0 FAIL, 1 BLOCKED Firefox, 1 NOT TESTED GUI):** Lihat [docs/testing/test-results.md](docs/testing/test-results.md) dan [docs/black-box-test-cases.md](docs/black-box-test-cases.md) beserta bukti tangkapan layar di `docs/screenshots/` & `docs/testing/screenshots/`.
 
 ## 13. Lokasi Dokumentasi & File Hasil UAS
 - **Matriks Audit UAS:** `docs/AUDIT_MATRIX.md`
@@ -83,6 +88,7 @@ Buka browser dan kunjungi:
   - `docs/MAKALAH_UAS_MOZARELA.docx`
 - **Hasil Pengujian Black Box:** `docs/black-box-test-cases.md`
 - **Screenshot Bukti Aplikasi & Responsivitas:** `docs/screenshots/`
-- **Skema Database:** `database/schema.sql` & `database/seed_media.sql`
+- **Skema Database (12 Tabel InnoDB):** `database/schema.sql` & `database/seed_media.sql`
+- **Dokumentasi Multi-Role (4 Role — 35 Halaman) & QA Lengkap:** `docs/multi-role-rbac.md` & `docs/testing/`
 
 > **Catatan Data Demonstrasi:** Identitas hotel, deskripsi, dan foto yang disertakan merupakan aset demonstrasi yang dapat diganti kapan saja melalui menu **Admin → Pengaturan Hotel** (`/admin/settings`) dan **Admin → Galeri Foto** (`/admin/gallery`). Seluruh transaksi pembayaran pada aplikasi ini bersifat **simulasi**.

@@ -34,13 +34,14 @@ Dalam skenario hotel kecil/satu properti, informasi kamar, ketersediaan tanggal,
 - Admin dapat mengelola data dan memeriksa transaksi dalam satu aplikasi.
 - Mahasiswa menerapkan HTML, CSS, JavaScript, PHP, MySQL, Bootstrap, perancangan sistem, dan pengujian.
 
-## 3. Target pengguna
+## 3. Target pengguna (4 Role RBAC)
 
-| Aktor | Deskripsi | Tujuan utama |
-|---|---|---|
-| Pengunjung | Pengguna belum login | Melihat hotel/kamar dan mencari ketersediaan |
-| Pelanggan | Pengguna dengan role customer | Membuat serta memantau reservasi sendiri |
-| Administrator | Pengguna dengan role admin | Mengelola operasional aplikasi |
+| Aktor | Role Internal | Deskripsi | Tujuan utama |
+|---|---|---|---|
+| Pengunjung | `guest` | Pengguna belum login | Melihat hotel/kamar, fasilitas, dan mencari ketersediaan |
+| Customer / Pelanggan | `customer` | Pengguna terdaftar yang memesan kamar | Membuat, membayar (simulasi), memantau, dan membatalkan reservasi sendiri |
+| Worker / Staf Hotel | `worker` | Pengguna internal operasional hotel | Menangani check-in, check-out, status kebersihan/operasional kamar, dan pelaporan masalah kamar |
+| Administrator | `admin` | Pengelola penuh sistem hotel | Mengelola kamar, fasilitas, galeri, pelanggan, worker, pengguna, reservasi, verifikasi pembayaran, laporan, dan pengaturan |
 
 ## 4. Kebutuhan fungsional
 
@@ -68,7 +69,9 @@ Dalam skenario hotel kecil/satu properti, informasi kamar, ketersediaan tanggal,
 | FR-20 | Admin dapat mengelola profil/informasi hotel. |
 | FR-21 | Admin dapat mencari dan memfilter data. |
 | FR-22 | Admin dapat melihat laporan reservasi dan pendapatan dari pembayaran berstatus paid. |
-| FR-23 | Admin dapat mencetak laporan dan/atau mengekspor CSV. |
+| FR-23 | Admin dapat mencetak laporan dan/atau mengekspor CSV (dengan sanitasi formula injection). |
+| FR-24 | Worker dapat melihat dashboard operasional harian, memproses check-in/check-out, memperbarui status kebersihan/operasional kamar, serta mengirim laporan kerusakan/inspeksi kamar. |
+| FR-25 | Admin dapat membuat/mengelola akun Worker, menindaklanjuti laporan masalah kamar, dan melihat log aktivitas operasional (`worker_activity_logs`). |
 
 ## 5. Kebutuhan nonfungsional
 
@@ -99,21 +102,23 @@ Angka di atas merupakan rekomendasi praktis proyek, bukan angka yang tercantum s
 - Browser modern.
 - Git opsional untuk version control.
 
-## 7. Hak akses
+## 7. Hak akses (4 Role)
 
-| Fitur | Pengunjung | Customer | Admin |
-|---|:---:|:---:|:---:|
-| Melihat beranda/kamar/fasilitas | ✓ | ✓ | ✓ |
-| Cari ketersediaan | ✓ | ✓ | ✓ |
-| Registrasi | ✓ | — | — |
-| Login/logout | — | ✓ | ✓ |
-| Membuat reservasi | — | ✓ | — |
-| Melihat reservasi | — | Milik sendiri | Semua |
-| Membatalkan reservasi | — | Sesuai aturan, milik sendiri | Dengan aturan admin |
-| Mengelola kamar/master data | — | — | ✓ |
-| Mengelola pengguna | — | — | ✓ |
-| Verifikasi pembayaran | — | — | ✓ |
-| Laporan | — | — | ✓ |
+| Fitur | Pengunjung (`guest`) | Customer (`customer`) | Worker (`worker`) | Admin (`admin`) |
+|---|:---:|:---:|:---:|:---:|
+| Melihat beranda/kamar/fasilitas | ✓ | ✓ | ✓ | ✓ |
+| Cari ketersediaan | ✓ | ✓ | ✓ | ✓ |
+| Registrasi | ✓ | — | — | — |
+| Login/logout | — | ✓ | ✓ | ✓ |
+| Membuat reservasi | — | ✓ | — | — |
+| Melihat reservasi | — | Milik sendiri | Operasional kedatangan/kepulangan | Semua |
+| Membatalkan reservasi | — | Sesuai aturan, milik sendiri | — | Dengan aturan admin |
+| Proses Check-In & Check-Out | — | — | ✓ | ✓ |
+| Update status kebersihan & lapor masalah kamar | — | — | ✓ | ✓ |
+| Mengelola kamar/master data & harga | — | — | — | ✓ |
+| Mengelola Worker & pengguna | — | — | — | ✓ |
+| Verifikasi pembayaran | — | — | — | ✓ |
+| Laporan keuangan & pengaturan sistem | — | — | — | ✓ |
 
 ## 8. Asumsi dan hal yang perlu dikonfirmasi
 

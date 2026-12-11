@@ -78,23 +78,35 @@ class WorkerService
 
     public static function processCheckIn(PDO $pdo, int $reservationId, int $workerId): array
     {
-        AvailabilityService::expireStalePending($pdo);
-
-        $stmt = $pdo->prepare('SELECT r.*, rm.room_number FROM reservations r JOIN rooms rm ON rm.id = r.room_id WHERE r.id = :id LIMIT 1');
-        $stmt->execute([':id' => $reservationId]);
-        $res = $stmt->fetch();
-
-        if (!$res) {
-            return ['ok' => false, 'error' => 'Reservasi tidak ditemukan.'];
-        }
-        if ($res['status'] !== 'confirmed') {
-            return ['ok' => false, 'error' => 'Hanya reservasi berstatus Dikonfirmasi (confirmed) yang dapat diproses Check-In.'];
-        }
-
         try {
             $pdo->beginTransaction();
-            $pdo->prepare("UPDATE reservations SET status = 'checked_in' WHERE id = :id AND status = 'confirmed'")
-                ->execute([':id' => $reservationId]);
+            AvailabilityService::expireStalePending($pdo);
+
+            $stmt = $pdo->prepare(
+                'SELECT r.*, rm.room_number
+                 FROM reservations r
+                 JOIN rooms rm ON rm.id = r.room_id
+                 WHERE r.id = :id LIMIT 1 FOR UPDATE'
+            );
+            $stmt->execute([':id' => $reservationId]);
+            $res = $stmt->fetch();
+
+            if (!$res) {
+                $pdo->rollBack();
+                return ['ok' => false, 'error' => 'Reservasi tidak ditemukan.'];
+            }
+            if ($res['status'] !== 'confirmed') {
+                $pdo->rollBack();
+                return ['ok' => false, 'error' => 'Hanya reservasi berstatus Dikonfirmasi (confirmed) yang dapat diproses Check-In.'];
+            }
+
+            $upd = $pdo->prepare("UPDATE reservations SET status = 'checked_in' WHERE id = :id AND status = 'confirmed'");
+            $upd->execute([':id' => $reservationId]);
+            if ($upd->rowCount() !== 1) {
+                $pdo->rollBack();
+                return ['ok' => false, 'error' => 'Check-In batal karena status reservasi telah berubah.'];
+            }
+
             $pdo->prepare("UPDATE rooms SET operational_status = 'occupied' WHERE id = :rid")
                 ->execute([':rid' => (int)$res['room_id']]);
 
@@ -118,21 +130,34 @@ class WorkerService
 
     public static function processCheckOut(PDO $pdo, int $reservationId, int $workerId): array
     {
-        $stmt = $pdo->prepare('SELECT r.*, rm.room_number FROM reservations r JOIN rooms rm ON rm.id = r.room_id WHERE r.id = :id LIMIT 1');
-        $stmt->execute([':id' => $reservationId]);
-        $res = $stmt->fetch();
-
-        if (!$res) {
-            return ['ok' => false, 'error' => 'Reservasi tidak ditemukan.'];
-        }
-        if ($res['status'] !== 'checked_in') {
-            return ['ok' => false, 'error' => 'Hanya reservasi berstatus Check-In yang dapat diproses Check-Out.'];
-        }
-
         try {
             $pdo->beginTransaction();
-            $pdo->prepare("UPDATE reservations SET status = 'checked_out' WHERE id = :id AND status = 'checked_in'")
-                ->execute([':id' => $reservationId]);
+
+            $stmt = $pdo->prepare(
+                'SELECT r.*, rm.room_number
+                 FROM reservations r
+                 JOIN rooms rm ON rm.id = r.room_id
+                 WHERE r.id = :id LIMIT 1 FOR UPDATE'
+            );
+            $stmt->execute([':id' => $reservationId]);
+            $res = $stmt->fetch();
+
+            if (!$res) {
+                $pdo->rollBack();
+                return ['ok' => false, 'error' => 'Reservasi tidak ditemukan.'];
+            }
+            if ($res['status'] !== 'checked_in') {
+                $pdo->rollBack();
+                return ['ok' => false, 'error' => 'Hanya reservasi berstatus Check-In yang dapat diproses Check-Out.'];
+            }
+
+            $upd = $pdo->prepare("UPDATE reservations SET status = 'checked_out' WHERE id = :id AND status = 'checked_in'");
+            $upd->execute([':id' => $reservationId]);
+            if ($upd->rowCount() !== 1) {
+                $pdo->rollBack();
+                return ['ok' => false, 'error' => 'Check-Out batal karena status reservasi telah berubah.'];
+            }
+
             $pdo->prepare("UPDATE rooms SET operational_status = 'cleaning' WHERE id = :rid")
                 ->execute([':rid' => (int)$res['room_id']]);
 
@@ -161,23 +186,45 @@ class WorkerService
             return ['ok' => false, 'error' => 'Status operasional kamar tidak valid.'];
         }
 
-        $st = $pdo->prepare('SELECT id, room_number, operational_status FROM rooms WHERE id = :id LIMIT 1');
-        $st->execute([':id' => $roomId]);
-        $room = $st->fetch();
-        if (!$room) {
-            return ['ok' => false, 'error' => 'Unit kamar tidak ditemukan.'];
+        try {
+            $pdo->beginTransaction();
+
+            $st = $pdo->prepare('SELECT id, room_number, operational_status FROM rooms WHERE id = :id LIMIT 1 FOR UPDATE');
+            $st->execute([':id' => $roomId]);
+            $room = $st->fetch();
+            if (!$room) {
+                $pdo->rollBack();
+                return ['ok' => false, 'error' => 'Unit kamar tidak ditemukan.'];
+            }
+
+            // Guard: cannot mark a room as available/cleaning/reserved while a guest is actively checked_in
+            if ($opStatus !== 'occupied') {
+                $activeStay = $pdo->prepare("SELECT booking_code FROM reservations WHERE room_id = :rid AND status = 'checked_in' LIMIT 1 FOR UPDATE");
+                $activeStay->execute([':rid' => $roomId]);
+                $stay = $activeStay->fetch();
+                if ($stay) {
+                    $pdo->rollBack();
+                    return ['ok' => false, 'error' => "Kamar {$room['room_number']} sedang ditempati tamu ({$stay['booking_code']}). Proses Check-Out terlebih dahulu."];
+                }
+            }
+
+            $upd = $pdo->prepare('UPDATE rooms SET operational_status = :op WHERE id = :id');
+            $upd->execute([':op' => $opStatus, ':id' => $roomId]);
+
+            $desc = "Status operasional Kamar {$room['room_number']} diubah dari {$room['operational_status']} menjadi {$opStatus}.";
+            if ($note !== null && trim($note) !== '') {
+                $desc .= ' Catatan: ' . trim($note);
+            }
+            self::logActivity($pdo, $workerId, 'room_status_update', 'room', $roomId, $desc);
+
+            $pdo->commit();
+            return ['ok' => true];
+        } catch (Throwable) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            return ['ok' => false, 'error' => 'Gagal memperbarui status operasional kamar.'];
         }
-
-        $upd = $pdo->prepare('UPDATE rooms SET operational_status = :op WHERE id = :id');
-        $upd->execute([':op' => $opStatus, ':id' => $roomId]);
-
-        $desc = "Status operasional Kamar {$room['room_number']} diubah dari {$room['operational_status']} menjadi {$opStatus}.";
-        if ($note !== null && trim($note) !== '') {
-            $desc .= ' Catatan: ' . trim($note);
-        }
-        self::logActivity($pdo, $workerId, 'room_status_update', 'room', $roomId, $desc);
-
-        return ['ok' => true];
     }
 
     public static function createIssueReport(PDO $pdo, int $roomId, int $workerId, string $issueType, string $description): array
